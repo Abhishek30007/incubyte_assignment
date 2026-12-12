@@ -5,10 +5,15 @@ import { errors } from '../domain/errors';
 import type { Event } from '../domain/types';
 import type { BookingRepository } from '../repositories/bookingRepository';
 import type { EventRepository } from '../repositories/eventRepository';
-import type { CreateEventInput, UpdateEventInput } from '../validation/eventSchemas';
+import type {
+  CreateEventInput,
+  SearchEventsInput,
+  UpdateEventInput,
+} from '../validation/eventSchemas';
 
 export interface EventService {
   listUpcoming(): Promise<Event[]>;
+  search(filters: SearchEventsInput): Promise<Event[]>;
   create(input: CreateEventInput): Promise<Event>;
   update(id: string, input: UpdateEventInput): Promise<Event>;
   delete(id: string): Promise<void>;
@@ -40,6 +45,10 @@ export function createEventService({
   return {
     listUpcoming() {
       return events.listUpcoming(clock.now());
+    },
+
+    search(filters) {
+      return events.search(filters, clock.now());
     },
 
     async create(input) {

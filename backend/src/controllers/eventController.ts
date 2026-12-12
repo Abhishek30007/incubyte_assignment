@@ -1,7 +1,11 @@
 import type { Request, Response } from 'express';
 import type { Event } from '../domain/types';
 import type { EventService } from '../services/eventService';
-import type { CreateEventInput, UpdateEventInput } from '../validation/eventSchemas';
+import type {
+  CreateEventInput,
+  SearchEventsInput,
+  UpdateEventInput,
+} from '../validation/eventSchemas';
 
 export const toEventDto = (event: Event) => ({
   id: event.id,
@@ -21,6 +25,14 @@ export function createEventController(events: EventService) {
     async list(_req: Request, res: Response): Promise<void> {
       const upcoming = await events.listUpcoming();
       res.json({ events: upcoming.map(toEventDto) });
+    },
+
+    async search(
+      req: Request<object, unknown, unknown, SearchEventsInput>,
+      res: Response,
+    ): Promise<void> {
+      const matches = await events.search(req.query);
+      res.json({ events: matches.map(toEventDto) });
     },
 
     async create(req: Request<object, unknown, CreateEventInput>, res: Response): Promise<void> {

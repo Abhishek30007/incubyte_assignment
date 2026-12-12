@@ -1,13 +1,19 @@
 import type { Queryable } from '../db/queryable';
 import { isUuid } from '../domain/ids';
 import type { Category, Event } from '../domain/types';
-import type { CreateEventInput, UpdateEventInput } from '../validation/eventSchemas';
+import type {
+  CreateEventInput,
+  SearchEventsInput,
+  UpdateEventInput,
+} from '../validation/eventSchemas';
 
 /** Each method runs on the repository's pool unless a transaction client is passed as `db`. */
 export interface EventRepository {
   create(event: CreateEventInput, now: Date, db?: Queryable): Promise<Event>;
   /** Events with starts_at > now, soonest first (ties by code). */
   listUpcoming(now: Date): Promise<Event[]>;
+  /** Upcoming events matching every given filter, in listUpcoming order. */
+  search(filters: SearchEventsInput, now: Date): Promise<Event[]>;
   /** Locks the row until the surrounding transaction ends. */
   findByIdForUpdate(id: string, db: Queryable): Promise<Event | null>;
   update(id: string, event: UpdateEventInput, now: Date, db?: Queryable): Promise<Event>;
@@ -75,6 +81,35 @@ export function createEventRepository(pool: Queryable): EventRepository {
       const { rows } = await pool.query<EventRow>(
         `SELECT ${EVENT_COLUMNS} FROM events WHERE starts_at > $1 ORDER BY starts_at ASC, code ASC`,
         [now],
+      );
+      return rows.map(toEvent);
+    },
+
+    async search(filters, now) {
+      const params: unknown[] = [now];
+      const conditions = ['starts_at > $1'];
+      const where = (condition: (param: string) => string, value: unknown) => {
+        params.push(value);
+        conditions.push(condition(`$${params.length}`));
+      };
+      // strpos rather than LIKE so % and _ in user input are matched literally.
+      if (filters.name !== undefined)
+        where((p) => `strpos(lower(name), lower(${p})) > 0`, filters.name);
+      if (filters.venue !== undefined)
+        where((p) => `strpos(lower(venue), lower(${p})) > 0`, filters.venue);
+      if (filters.category !== undefined) where((p) => `category = ${p}`, filters.category);
+      if (filters.from !== undefined) where((p) => `starts_at >= ${p}`, filters.from);
+      if (filters.to !== undefined) where((p) => `starts_at <= ${p}`, filters.to);
+      if (filters.minPricePaise !== undefined)
+        where((p) => `price_paise >= ${p}`, filters.minPricePaise);
+      if (filters.maxPricePaise !== undefined)
+        where((p) => `price_paise <= ${p}`, filters.maxPricePaise);
+
+      const { rows } = await pool.query<EventRow>(
+        `SELECT ${EVENT_COLUMNS} FROM events
+          WHERE ${conditions.join(' AND ')}
+          ORDER BY starts_at ASC, code ASC`,
+        params,
       );
       return rows.map(toEvent);
     },
