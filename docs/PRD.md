@@ -30,7 +30,7 @@ Event organisers need a simple way to publish upcoming events (concerts, confere
 | Persona | Role | Description |
 |---|---|---|
 | Attendee (Priya) | `user` | Registers herself, browses upcoming events, books and cancels her own tickets. |
-| Organiser (Arjun) | `admin` | Seeded via `npm run seed:admin` (env `ADMIN_EMAIL`, `ADMIN_PASSWORD`). Manages events and seats. Can also do everything a user can (book/cancel own bookings). |
+| Organiser (Arjun) | `admin` | Seeded via `npm run seed:admin` (env `ADMIN_EMAIL`, `ADMIN_PASSWORD`; same validation as register). The seed is an upsert: it creates the admin (name "Admin") or, if the email already exists, promotes that user to admin and resets the password, so it is safe to re-run. Manages events and seats. Can also do everything a user can (book/cancel own bookings). |
 
 There is no way to become admin through the API: `POST /api/auth/register` always creates `role = 'user'` and ignores any `role` field.
 

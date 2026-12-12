@@ -1,5 +1,6 @@
 import type { StringValue } from 'ms';
 import { z } from 'zod';
+import { formatIssues } from '../validation/formatIssues';
 
 const isDuration = (value: unknown): value is StringValue =>
   typeof value === 'string' && /^\d+\s?(ms|s|m|h|d|w|y)?$/i.test(value);
@@ -27,10 +28,7 @@ export interface AppConfig {
 export function loadConfig(env: Record<string, string | undefined>): AppConfig {
   const result = envSchema.safeParse(env);
   if (!result.success) {
-    const problems = result.error.issues
-      .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
-      .join('; ');
-    throw new Error(`Invalid environment configuration — ${problems}`);
+    throw new Error(`Invalid environment configuration — ${formatIssues(result.error.issues)}`);
   }
   const parsed = result.data;
   return {

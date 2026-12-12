@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
-    "migrate": "node-pg-migrate -m migrations -j sql -d DATABASE_URL"
+    "migrate": "node-pg-migrate -m migrations -j sql -d DATABASE_URL",
+    "seed:admin": "tsx src/scripts/seedAdminCli.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
