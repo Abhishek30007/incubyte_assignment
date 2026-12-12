@@ -7,13 +7,23 @@ import { createBcryptPasswordHasher } from '../../src/security/passwordHasher';
 
 let userCounter = 0;
 
-/** Registers a fresh user through the API and returns their bearer token. */
-export async function userToken(app: Express): Promise<string> {
+export interface RegisteredUser {
+  token: string;
+  userId: string;
+}
+
+/** Registers a fresh user through the API and returns their bearer token and id. */
+export async function registerUser(app: Express): Promise<RegisteredUser> {
   userCounter += 1;
   const response = await request(app)
     .post('/api/auth/register')
     .send({ name: 'Test User', email: `user${userCounter}@example.com`, password: 'user-pass-1' });
-  return response.body.token;
+  return { token: response.body.token, userId: response.body.user.id };
+}
+
+/** Registers a fresh user through the API and returns their bearer token. */
+export async function userToken(app: Express): Promise<string> {
+  return (await registerUser(app)).token;
 }
 
 /** Seeds the admin and logs in through the API, returning the admin's bearer token. */
