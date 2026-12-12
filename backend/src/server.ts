@@ -1,7 +1,11 @@
+import { existsSync } from 'node:fs';
 import { buildApp } from './app';
+import { loadConfig } from './config/env';
 
-const port = Number(process.env.PORT ?? 4000);
+if (existsSync('.env')) process.loadEnvFile('.env');
 
-buildApp().listen(port, () => {
-  console.log(`API listening on http://localhost:${port}`);
+const config = loadConfig(process.env);
+
+buildApp().listen(config.port, () => {
+  console.log(`API listening on http://localhost:${config.port}`);
 });
