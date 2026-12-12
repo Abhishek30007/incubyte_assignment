@@ -12,11 +12,12 @@ export interface BookingResult {
 
 export interface BookingService {
   book(userId: string, eventId: string, tickets: number): Promise<BookingResult>;
+  listMine(userId: string): Promise<BookingDetails[]>;
 }
 
 interface BookingServiceDependencies {
   events: Pick<EventRepository, 'reserveSeats' | 'findById'>;
-  bookings: Pick<BookingRepository, 'create'>;
+  bookings: Pick<BookingRepository, 'create' | 'listForUser'>;
   transaction: TransactionRunner;
   clock: Clock;
 }
@@ -29,9 +30,9 @@ const summarise = ({ id, code, name, venue, startsAt }: Event): EventSummary => 
   startsAt,
 });
 
-const withDetails = (booking: Booking, event: Event, now: Date): BookingDetails => ({
+const withDetails = (booking: Booking, event: EventSummary, now: Date): BookingDetails => ({
   ...booking,
-  event: summarise(event),
+  event,
   cancellable: booking.status === 'confirmed' && event.startsAt > now,
 });
 
@@ -57,8 +58,17 @@ export function createBookingService({
           { userId, eventId, tickets, unitPricePaise: event.pricePaise, bookedAt: now },
           db,
         );
-        return { booking: withDetails(booking, event, now), seatsAvailable: event.seatsAvailable };
+        return {
+          booking: withDetails(booking, summarise(event), now),
+          seatsAvailable: event.seatsAvailable,
+        };
       });
+    },
+
+    async listMine(userId) {
+      const now = clock.now();
+      const rows = await bookings.listForUser(userId);
+      return rows.map(({ booking, event }) => withDetails(booking, event, now));
     },
   };
 }

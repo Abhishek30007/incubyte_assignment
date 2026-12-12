@@ -1,5 +1,5 @@
 import type { Queryable } from '../db/queryable';
-import type { Booking, BookingStatus } from '../domain/types';
+import type { Booking, BookingStatus, EventSummary } from '../domain/types';
 
 export interface NewBooking {
   userId: string;
@@ -9,10 +9,17 @@ export interface NewBooking {
   bookedAt: Date;
 }
 
+export interface BookingWithEvent {
+  booking: Booking;
+  event: EventSummary;
+}
+
 /** Each method runs on the repository's pool unless a transaction client is passed as `db`. */
 export interface BookingRepository {
   create(booking: NewBooking, db?: Queryable): Promise<Booking>;
   hasConfirmedForEvent(eventId: string, db?: Queryable): Promise<boolean>;
+  /** All of a user's bookings with their event, newest booked_at first. */
+  listForUser(userId: string): Promise<BookingWithEvent[]>;
 }
 
 interface BookingRow {
@@ -25,6 +32,13 @@ interface BookingRow {
   status: BookingStatus;
   booked_at: Date;
   cancelled_at: Date | null;
+}
+
+interface BookingWithEventRow extends BookingRow {
+  event_code: string;
+  event_name: string;
+  event_venue: string;
+  event_starts_at: Date;
 }
 
 const BOOKING_COLUMNS =
@@ -65,6 +79,30 @@ export function createBookingRepository(pool: Queryable): BookingRepository {
         [eventId],
       );
       return rows[0]?.exists === true;
+    },
+
+    async listForUser(userId) {
+      const { rows } = await pool.query<BookingWithEventRow>(
+        `SELECT b.id, b.user_id, b.event_id, b.tickets, b.unit_price_paise, b.total_price_paise,
+                b.status, b.booked_at, b.cancelled_at,
+                e.code AS event_code, e.name AS event_name, e.venue AS event_venue,
+                e.starts_at AS event_starts_at
+           FROM bookings b
+           JOIN events e ON e.id = b.event_id
+          WHERE b.user_id = $1
+          ORDER BY b.booked_at DESC, b.id DESC`,
+        [userId],
+      );
+      return rows.map((row) => ({
+        booking: toBooking(row),
+        event: {
+          id: row.event_id,
+          code: row.event_code,
+          name: row.event_name,
+          venue: row.event_venue,
+          startsAt: row.event_starts_at,
+        },
+      }));
     },
   };
 }

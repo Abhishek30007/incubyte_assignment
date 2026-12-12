@@ -36,6 +36,11 @@ export function createBookingController(bookings: BookingService) {
       const result = await bookings.book(currentUserId(req), req.params.id, req.body.tickets);
       res.status(201).json(toBookingResultDto(result));
     },
+
+    async listMine(req: Request, res: Response): Promise<void> {
+      const mine = await bookings.listMine(currentUserId(req));
+      res.json({ bookings: mine.map(toBookingDto) });
+    },
   };
 }
 

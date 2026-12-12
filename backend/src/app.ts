@@ -13,6 +13,7 @@ import { createBookingRepository } from './repositories/bookingRepository';
 import { createEventRepository } from './repositories/eventRepository';
 import { createUserRepository } from './repositories/userRepository';
 import { createAuthRouter } from './routes/authRoutes';
+import { createBookingRouter } from './routes/bookingRoutes';
 import { createEventRouter } from './routes/eventRoutes';
 import { createBcryptPasswordHasher } from './security/passwordHasher';
 import { createJwtTokenService } from './security/tokenService';
@@ -52,16 +53,15 @@ export function buildApp({ pool, clock, config }: AppDependencies): Express {
     res.json({ status: 'ok' });
   });
   app.use('/api/auth', createAuthRouter(createAuthController(authService)));
+  const bookingController = createBookingController(bookingService);
   app.use(
     '/api/events',
     createEventRouter(
-      {
-        events: createEventController(eventService),
-        bookings: createBookingController(bookingService),
-      },
+      { events: createEventController(eventService), bookings: bookingController },
       authenticate,
     ),
   );
+  app.use('/api/bookings', createBookingRouter(bookingController, authenticate));
 
   app.use(notFound);
   app.use(errorHandler);
