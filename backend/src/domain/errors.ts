@@ -15,6 +15,7 @@ export type ErrorCode =
   | 'BOOKING_ALREADY_CANCELLED'
   | 'SEAT_LIMIT_EXCEEDED'
   | 'NOT_FOUND'
+  | 'PAYLOAD_TOO_LARGE'
   | 'INTERNAL_ERROR';
 
 export class AppError extends Error {
@@ -50,6 +51,7 @@ export const errors = {
   eventInPast: () => new AppError('EVENT_IN_PAST', 422, 'Event must start in the future'),
   duplicateEventCode: (code: string) =>
     new AppError('DUPLICATE_EVENT_CODE', 409, `Event code ${code} is already in use`),
+  payloadTooLarge: () => new AppError('PAYLOAD_TOO_LARGE', 413, 'Request body is too large'),
   internal: () => new AppError('INTERNAL_ERROR', 500, 'Something went wrong'),
   forbidden: () =>
     new AppError('FORBIDDEN', 403, 'You do not have permission to perform this action'),

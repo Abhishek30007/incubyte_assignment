@@ -2,13 +2,14 @@ import type { ErrorRequestHandler } from 'express';
 import { isUniqueViolation } from '../db/pgErrors';
 import { AppError, errors } from '../domain/errors';
 
-/** express.json() rejects an unparsable body with an error typed 'entity.parse.failed'. */
-const isJsonParseError = (error: unknown): boolean =>
-  error instanceof SyntaxError && 'type' in error && error.type === 'entity.parse.failed';
+/** express.json() tags its failures with a `type`, e.g. 'entity.parse.failed' or 'entity.too.large'. */
+const hasBodyParserType = (error: unknown, type: string): boolean =>
+  error instanceof Error && 'type' in error && error.type === type;
 
 function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error;
-  if (isJsonParseError(error)) return errors.malformedJson();
+  if (hasBodyParserType(error, 'entity.parse.failed')) return errors.malformedJson();
+  if (hasBodyParserType(error, 'entity.too.large')) return errors.payloadTooLarge();
   if (isUniqueViolation(error, 'users_email_key')) return errors.emailTaken();
   console.error(error);
   return errors.internal();

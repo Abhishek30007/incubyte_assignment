@@ -65,7 +65,7 @@ backend/migrations/      node-pg-migrate SQL migrations
   - `authenticate(tokenService, userRepo)` — parses Bearer token, verifies, loads user, sets `req.user = { id, role }`; else 401 `UNAUTHENTICATED`.
   - `requireRole('admin')` — 403 `FORBIDDEN` if role mismatch. Always mounted after `authenticate`.
   - `validate(schema, source)` — zod `.strict()` parse; replaces `req.body`/`req.query` with parsed data; failure → 422 `VALIDATION_ERROR` with `details`.
-  - `errorHandler` — maps `AppError` → status + body; body-parser SyntaxError → 400 `MALFORMED_JSON`; pg unique violation on `users_email_key` → 409 `EMAIL_TAKEN`; anything else → 500 `INTERNAL_ERROR` (logged, no stack leaked).
+  - `errorHandler` — maps `AppError` → status + body; body-parser SyntaxError → 400 `MALFORMED_JSON`; body over the 10 kb limit → 413 `PAYLOAD_TOO_LARGE`; pg unique violation on `users_email_key` → 409 `EMAIL_TAKEN`; anything else → 500 `INTERNAL_ERROR` (logged, no stack leaked).
 - **Clock** — `interface Clock { now(): Date }` injected into services (and passed into SQL as `$now` parameter, never `NOW()` in SQL), so "now" is deterministic in tests. `buildApp({ clock })` lets integration tests fix time.
 
 ## 3. Database schema
@@ -206,7 +206,7 @@ Event and Booking DTO shapes: see PRD §6.
 { "error": { "code": "INSUFFICIENT_SEATS", "message": "Only 3 seats available", "details": { "seatsAvailable": 3 } } }
 ```
 
-`AppError` carries `code`, `status`, `message`, optional `details`. Services throw typed factories (`errors.eventNotFound()`, `errors.insufficientSeats(n)`, …). Full code list: PRD §5.1 (`MALFORMED_JSON, VALIDATION_ERROR, UNAUTHENTICATED, INVALID_CREDENTIALS, FORBIDDEN, EMAIL_TAKEN, EVENT_NOT_FOUND, BOOKING_NOT_FOUND, DUPLICATE_EVENT_CODE, EVENT_IN_PAST, EVENT_STARTED, INSUFFICIENT_SEATS, EVENT_HAS_BOOKINGS, BOOKING_ALREADY_CANCELLED, SEAT_LIMIT_EXCEEDED, NOT_FOUND, INTERNAL_ERROR`).
+`AppError` carries `code`, `status`, `message`, optional `details`. Services throw typed factories (`errors.eventNotFound()`, `errors.insufficientSeats(n)`, …). Full code list: PRD §5.1 (`MALFORMED_JSON, VALIDATION_ERROR, UNAUTHENTICATED, INVALID_CREDENTIALS, FORBIDDEN, EMAIL_TAKEN, EVENT_NOT_FOUND, BOOKING_NOT_FOUND, DUPLICATE_EVENT_CODE, EVENT_IN_PAST, EVENT_STARTED, INSUFFICIENT_SEATS, EVENT_HAS_BOOKINGS, BOOKING_ALREADY_CANCELLED, SEAT_LIMIT_EXCEEDED, NOT_FOUND, PAYLOAD_TOO_LARGE, INTERNAL_ERROR`).
 
 ## 7. Frontend architecture
 

@@ -1,4 +1,6 @@
+import cors from 'cors';
 import express, { type Express } from 'express';
+import helmet from 'helmet';
 import type { Pool } from 'pg';
 import type { AppConfig } from './config/env';
 import { createAuthController } from './controllers/authController';
@@ -24,7 +26,7 @@ import { createEventService } from './services/eventService';
 export interface AppDependencies {
   pool: Pool;
   clock: Clock;
-  config: Pick<AppConfig, 'jwtSecret' | 'jwtExpiresIn' | 'bcryptCost'>;
+  config: Pick<AppConfig, 'jwtSecret' | 'jwtExpiresIn' | 'bcryptCost' | 'corsOrigin'>;
 }
 
 export function buildApp({ pool, clock, config }: AppDependencies): Express {
@@ -47,7 +49,10 @@ export function buildApp({ pool, clock, config }: AppDependencies): Express {
   const bookingService = createBookingService({ events, bookings, transaction, clock });
 
   const app = express();
-  app.use(express.json());
+  app.use(helmet());
+  // An allow-list makes cors echo only a matching Origin instead of always sending the configured one.
+  app.use(cors({ origin: [config.corsOrigin] }));
+  app.use(express.json({ limit: '10kb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });

@@ -60,7 +60,7 @@ There is no way to become admin through the API: `POST /api/auth/register` alway
 - **IDs:** UUID v4. A malformed UUID in a path is treated as not found (404).
 - **Strict input:** request bodies are validated with zod `.strict()`; unknown fields → 422. Numbers must be JSON numbers (no string coercion).
 - **Error format:** `{ "error": { "code": "SOME_CODE", "message": "Human readable", "details": [...]? } }`.
-- **Status codes:** 400 malformed JSON · 401 unauthenticated · 403 wrong role · 404 not found · 409 business-rule conflict · 422 validation · 500 unexpected (generic message, no stack).
+- **Status codes:** 400 malformed JSON · 413 body over 10 kb · 401 unauthenticated · 403 wrong role · 404 not found · 409 business-rule conflict · 422 validation · 500 unexpected (generic message, no stack).
 
 ### 5.1 Error codes
 
@@ -82,6 +82,7 @@ There is no way to become admin through the API: `POST /api/auth/register` alway
 | `BOOKING_ALREADY_CANCELLED` | 409 | Cancel of an already cancelled booking |
 | `SEAT_LIMIT_EXCEEDED` | 422 | add-seats would push total above 1,000,000 |
 | `NOT_FOUND` | 404 | Unknown route |
+| `PAYLOAD_TOO_LARGE` | 413 | Request body exceeds the 10 kb limit |
 | `INTERNAL_ERROR` | 500 | Unexpected failure |
 
 ---
