@@ -9,6 +9,7 @@ export interface NewUser {
 
 export interface UserRepository {
   create(user: NewUser): Promise<User>;
+  findByEmail(email: string): Promise<User | null>;
 }
 
 interface UserRow {
@@ -19,6 +20,8 @@ interface UserRow {
   role: Role;
   created_at: Date;
 }
+
+const USER_COLUMNS = 'id, name, email, password_hash, role, created_at';
 
 const toUser = (row: UserRow): User => ({
   id: row.id,
@@ -35,12 +38,21 @@ export function createUserRepository(db: Queryable): UserRepository {
       const { rows } = await db.query<UserRow>(
         `INSERT INTO users (name, email, password_hash)
          VALUES ($1, $2, $3)
-         RETURNING id, name, email, password_hash, role, created_at`,
+         RETURNING ${USER_COLUMNS}`,
         [name, email, passwordHash],
       );
       const [row] = rows;
       if (!row) throw new Error('INSERT INTO users returned no row');
       return toUser(row);
+    },
+
+    async findByEmail(email) {
+      const { rows } = await db.query<UserRow>(
+        `SELECT ${USER_COLUMNS} FROM users WHERE lower(email) = lower($1)`,
+        [email],
+      );
+      const [row] = rows;
+      return row ? toUser(row) : null;
     },
   };
 }

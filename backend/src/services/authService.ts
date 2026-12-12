@@ -1,3 +1,4 @@
+import { errors } from '../domain/errors';
 import type { User } from '../domain/types';
 import type { UserRepository } from '../repositories/userRepository';
 import type { PasswordHasher } from '../security/passwordHasher';
@@ -9,6 +10,11 @@ export interface RegisterInput {
   password: string;
 }
 
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
 export interface AuthResult {
   token: string;
   user: User;
@@ -16,6 +22,7 @@ export interface AuthResult {
 
 export interface AuthService {
   register(input: RegisterInput): Promise<AuthResult>;
+  login(input: LoginInput): Promise<AuthResult>;
 }
 
 interface AuthServiceDependencies {
@@ -25,11 +32,25 @@ interface AuthServiceDependencies {
 }
 
 export function createAuthService({ users, hasher, tokens }: AuthServiceDependencies): AuthService {
+  const authResultFor = (user: User): AuthResult => ({
+    token: tokens.issue({ userId: user.id, role: user.role }),
+    user,
+  });
+
   return {
     async register({ name, email, password }) {
       // Duplicate emails surface as a unique violation on users_email_key (race-safe), mapped to 409.
       const user = await users.create({ name, email, passwordHash: await hasher.hash(password) });
-      return { token: tokens.issue({ userId: user.id, role: user.role }), user };
+      return authResultFor(user);
+    },
+
+    async login({ email, password }) {
+      const user = await users.findByEmail(email);
+      // Same error for unknown email and wrong password so accounts cannot be enumerated.
+      if (!user || !(await hasher.verify(password, user.passwordHash))) {
+        throw errors.invalidCredentials();
+      }
+      return authResultFor(user);
     },
   };
 }
