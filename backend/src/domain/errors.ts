@@ -1,0 +1,37 @@
+export type ErrorCode =
+  | 'MALFORMED_JSON'
+  | 'VALIDATION_ERROR'
+  | 'UNAUTHENTICATED'
+  | 'INVALID_CREDENTIALS'
+  | 'FORBIDDEN'
+  | 'EMAIL_TAKEN'
+  | 'EVENT_NOT_FOUND'
+  | 'BOOKING_NOT_FOUND'
+  | 'DUPLICATE_EVENT_CODE'
+  | 'EVENT_IN_PAST'
+  | 'EVENT_STARTED'
+  | 'INSUFFICIENT_SEATS'
+  | 'EVENT_HAS_BOOKINGS'
+  | 'BOOKING_ALREADY_CANCELLED'
+  | 'SEAT_LIMIT_EXCEEDED'
+  | 'NOT_FOUND'
+  | 'INTERNAL_ERROR';
+
+export class AppError extends Error {
+  constructor(
+    readonly code: ErrorCode,
+    readonly status: number,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = 'AppError';
+  }
+}
+
+export const errors = {
+  validation: (details: unknown) =>
+    new AppError('VALIDATION_ERROR', 422, 'Request validation failed', details),
+  emailTaken: () => new AppError('EMAIL_TAKEN', 409, 'An account with this email already exists'),
+  internal: () => new AppError('INTERNAL_ERROR', 500, 'Something went wrong'),
+};

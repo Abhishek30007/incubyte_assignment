@@ -14,7 +14,6 @@ export function buildTestApp(pool: Pool, clock: Clock = fixedClock(TEST_NOW)): E
       jwtSecret: TEST_JWT_SECRET,
       jwtExpiresIn: '24h',
       bcryptCost: 4,
-      corsOrigin: 'http://localhost:5173',
     },
   });
 }

@@ -1,0 +1,15 @@
+import type { RequestHandler } from 'express';
+import type { ZodType } from 'zod';
+import { errors } from '../domain/errors';
+
+export function validateBody(schema: ZodType): RequestHandler {
+  return (req, _res, next) => {
+    const result = schema.safeParse(req.body);
+    if (!result.success) {
+      next(errors.validation(result.error.issues));
+      return;
+    }
+    req.body = result.data;
+    next();
+  };
+}
