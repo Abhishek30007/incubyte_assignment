@@ -35,6 +35,8 @@ export const errors = {
   emailTaken: () => new AppError('EMAIL_TAKEN', 409, 'An account with this email already exists'),
   unauthenticated: () => new AppError('UNAUTHENTICATED', 401, 'Authentication required'),
   invalidCredentials: () => new AppError('INVALID_CREDENTIALS', 401, 'Invalid email or password'),
+  notFound: () => new AppError('NOT_FOUND', 404, 'Route not found'),
+  malformedJson: () => new AppError('MALFORMED_JSON', 400, 'Request body is not valid JSON'),
   internal: () => new AppError('INTERNAL_ERROR', 500, 'Something went wrong'),
   forbidden: () =>
     new AppError('FORBIDDEN', 403, 'You do not have permission to perform this action'),

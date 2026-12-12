@@ -4,6 +4,7 @@ import type { AppConfig } from './config/env';
 import { createAuthController } from './controllers/authController';
 import type { Clock } from './domain/clock';
 import { errorHandler } from './middleware/errorHandler';
+import { notFound } from './middleware/notFound';
 import { createUserRepository } from './repositories/userRepository';
 import { createAuthRouter } from './routes/authRoutes';
 import { createBcryptPasswordHasher } from './security/passwordHasher';
@@ -35,6 +36,7 @@ export function buildApp({ pool, clock, config }: AppDependencies): Express {
   });
   app.use('/api/auth', createAuthRouter(createAuthController(authService)));
 
+  app.use(notFound);
   app.use(errorHandler);
   return app;
 }

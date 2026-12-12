@@ -8,8 +8,13 @@ const uniqueViolationErrors: Record<string, () => AppError> = {
   users_email_key: errors.emailTaken,
 };
 
+/** express.json() rejects an unparsable body with an error typed 'entity.parse.failed'. */
+const isJsonParseError = (error: unknown): boolean =>
+  error instanceof SyntaxError && 'type' in error && error.type === 'entity.parse.failed';
+
 function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error;
+  if (isJsonParseError(error)) return errors.malformedJson();
   if (error instanceof DatabaseError && error.code === UNIQUE_VIOLATION && error.constraint) {
     const mapped = uniqueViolationErrors[error.constraint];
     if (mapped) return mapped();
