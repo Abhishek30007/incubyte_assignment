@@ -36,4 +36,5 @@ export const errors = {
   unauthenticated: () => new AppError('UNAUTHENTICATED', 401, 'Authentication required'),
   invalidCredentials: () => new AppError('INVALID_CREDENTIALS', 401, 'Invalid email or password'),
   internal: () => new AppError('INTERNAL_ERROR', 500, 'Something went wrong'),
+  forbidden: () => new AppError('FORBIDDEN', 403, 'You do not have permission to perform this action')
 };
