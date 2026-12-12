@@ -44,7 +44,7 @@ export function createEventService({
 }: EventServiceDependencies): EventService {
   return {
     listUpcoming() {
-      return events.listUpcoming(clock.now());
+      return events.search({}, clock.now());
     },
 
     search(filters) {

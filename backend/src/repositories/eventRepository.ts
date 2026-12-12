@@ -10,9 +10,7 @@ import type {
 /** Each method runs on the repository's pool unless a transaction client is passed as `db`. */
 export interface EventRepository {
   create(event: CreateEventInput, now: Date, db?: Queryable): Promise<Event>;
-  /** Events with starts_at > now, soonest first (ties by code). */
-  listUpcoming(now: Date): Promise<Event[]>;
-  /** Upcoming events matching every given filter, in listUpcoming order. */
+  /** Events with starts_at > now matching every given filter, soonest first (ties by code). */
   search(filters: SearchEventsInput, now: Date): Promise<Event[]>;
   /** Locks the row until the surrounding transaction ends. */
   findByIdForUpdate(id: string, db: Queryable): Promise<Event | null>;
@@ -75,14 +73,6 @@ export function createEventRepository(pool: Queryable): EventRepository {
         ],
       );
       return singleEvent(rows, 'INSERT INTO events');
-    },
-
-    async listUpcoming(now) {
-      const { rows } = await pool.query<EventRow>(
-        `SELECT ${EVENT_COLUMNS} FROM events WHERE starts_at > $1 ORDER BY starts_at ASC, code ASC`,
-        [now],
-      );
-      return rows.map(toEvent);
     },
 
     async search(filters, now) {
