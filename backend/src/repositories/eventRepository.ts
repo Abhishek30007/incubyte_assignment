@@ -9,6 +9,7 @@ export interface EventRepository {
   /** Locks the row until the surrounding transaction ends. */
   findByIdForUpdate(id: string, db: Queryable): Promise<Event | null>;
   update(id: string, event: UpdateEventInput, now: Date, db?: Queryable): Promise<Event>;
+  delete(id: string, db?: Queryable): Promise<void>;
 }
 
 interface EventRow {
@@ -97,6 +98,10 @@ export function createEventRepository(pool: Queryable): EventRepository {
         ],
       );
       return singleEvent(rows, 'UPDATE events');
+    },
+
+    async delete(id, db = pool) {
+      await db.query('DELETE FROM events WHERE id = $1', [id]);
     },
   };
 }

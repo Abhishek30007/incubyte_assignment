@@ -12,5 +12,6 @@ export function createEventRouter(
   const adminOnly = [authenticate, requireRole('admin')];
   router.post('/', ...adminOnly, validateBody(createEventSchema), controller.create);
   router.put('/:id', ...adminOnly, validateBody(updateEventSchema), controller.update);
+  router.delete('/:id', ...adminOnly, controller.remove);
   return router;
 }

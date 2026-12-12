@@ -8,6 +8,7 @@ import { createAuthenticate } from './middleware/authenticate';
 import { errorHandler } from './middleware/errorHandler';
 import { notFound } from './middleware/notFound';
 import { createTransactionRunner } from './db/transaction';
+import { createBookingRepository } from './repositories/bookingRepository';
 import { createEventRepository } from './repositories/eventRepository';
 import { createUserRepository } from './repositories/userRepository';
 import { createAuthRouter } from './routes/authRoutes';
@@ -38,6 +39,7 @@ export function buildApp({ pool, clock, config }: AppDependencies): Express {
   });
   const eventService = createEventService({
     events: createEventRepository(pool),
+    bookings: createBookingRepository(pool),
     transaction: createTransactionRunner(pool),
     clock,
   });

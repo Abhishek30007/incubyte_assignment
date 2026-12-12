@@ -363,9 +363,9 @@ Each milestone is delivered as one or more Red → Green → Refactor cycles, th
 1. **Scaffold** — monorepo folders, docker-compose (Postgres 16, dev + test DBs), backend TS/Express/Jest skeleton with `GET /api/health` test, migration tooling, frontend Vite + Tailwind + Vitest skeleton, ESLint/Prettier, `.env.example`, CI-ready npm scripts.
 2. **Auth** — users migration, register + login (FR-AUTH-1/2), JWT issue/verify, `authenticate` middleware (FR-AUTH-3).
 3. **Roles** — `requireRole`, admin seed script (FR-AUTH-4, BR-6).
-4. **Events CRUD** — events migration, Clock, create/update/delete with BR-1, BR-3.4–3.6, BR-7.
+4. **Events CRUD** — events and bookings migrations, Clock, create/update/delete with BR-1, BR-3.4–3.6, BR-7. (The bookings table moved here from milestone 6 so delete can enforce BR-7.)
 5. **List & search** — FR-EV-2, FR-EV-3, BR-3.7, indexes.
-6. **Booking** — bookings migration, FR-BK-1, BR-2, BR-3.1–3.3, BR-4, concurrency tests.
+6. **Booking** — FR-BK-1, BR-2, BR-3.1–3.3, BR-4, concurrency tests.
 7. **Add seats** — FR-BK-2, BR-8.
 8. **My bookings** — FR-BK-3.
 9. **Cancel** — FR-BK-4, BR-5 incl. concurrency.

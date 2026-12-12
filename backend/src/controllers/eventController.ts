@@ -28,6 +28,11 @@ export function createEventController(events: EventService) {
     ): Promise<void> {
       res.json(toEventDto(await events.update(req.params.id, req.body)));
     },
+
+    async remove(req: Request<{ id: string }>, res: Response): Promise<void> {
+      await events.delete(req.params.id);
+      res.status(204).end();
+    },
   };
 }
 
