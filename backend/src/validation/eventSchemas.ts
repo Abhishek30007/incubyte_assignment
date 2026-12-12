@@ -52,6 +52,11 @@ export const searchEventsSchema = z
     { message: 'minPricePaise must not exceed maxPricePaise', path: ['minPricePaise'] },
   );
 
+export const addSeatsSchema = z.strictObject({
+  seats: z.int().min(1).max(100_000),
+});
+
 export type CreateEventInput = z.output<typeof createEventSchema>;
 export type UpdateEventInput = z.output<typeof updateEventSchema>;
+export type AddSeatsInput = z.output<typeof addSeatsSchema>;
 export type SearchEventsInput = z.output<typeof searchEventsSchema>;

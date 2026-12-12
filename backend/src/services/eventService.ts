@@ -6,6 +6,7 @@ import type { Event } from '../domain/types';
 import type { BookingRepository } from '../repositories/bookingRepository';
 import type { EventRepository } from '../repositories/eventRepository';
 import type {
+  AddSeatsInput,
   CreateEventInput,
   SearchEventsInput,
   UpdateEventInput,
@@ -17,7 +18,10 @@ export interface EventService {
   create(input: CreateEventInput): Promise<Event>;
   update(id: string, input: UpdateEventInput): Promise<Event>;
   delete(id: string): Promise<void>;
+  addSeats(id: string, input: AddSeatsInput): Promise<Event>;
 }
+
+export const MAX_SEATS_PER_EVENT = 1_000_000;
 
 interface EventServiceDependencies {
   events: EventRepository;
@@ -76,6 +80,17 @@ export function createEventService({
         if (await bookings.hasConfirmedForEvent(id, db)) throw errors.eventHasBookings();
         await events.delete(id, db);
       });
+    },
+
+    async addSeats(id, { seats }) {
+      const now = clock.now();
+      // One conditional UPDATE (HLD §4.3); on no match, read the row to explain why.
+      const updated = await events.addSeats(id, seats, MAX_SEATS_PER_EVENT, now);
+      if (updated) return updated;
+      const current = await events.findById(id);
+      if (!current) throw errors.eventNotFound();
+      if (current.startsAt <= now) throw errors.eventStarted();
+      throw errors.seatLimitExceeded(MAX_SEATS_PER_EVENT);
     },
   };
 }

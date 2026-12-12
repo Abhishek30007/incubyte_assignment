@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { Event } from '../domain/types';
 import type { EventService } from '../services/eventService';
 import type {
+  AddSeatsInput,
   CreateEventInput,
   SearchEventsInput,
   UpdateEventInput,
@@ -44,6 +45,13 @@ export function createEventController(events: EventService) {
       res: Response,
     ): Promise<void> {
       res.json(toEventDto(await events.update(req.params.id, req.body)));
+    },
+
+    async addSeats(
+      req: Request<{ id: string }, unknown, AddSeatsInput>,
+      res: Response,
+    ): Promise<void> {
+      res.json(toEventDto(await events.addSeats(req.params.id, req.body)));
     },
 
     async remove(req: Request<{ id: string }>, res: Response): Promise<void> {

@@ -18,6 +18,11 @@ export interface EventRepository {
    * the updated event, or null when it is missing, started or short of seats.
    */
   reserveSeats(id: string, tickets: number, now: Date, db?: Queryable): Promise<Event | null>;
+  /**
+   * Atomically adds seats to an upcoming event while the total stays within `maxSeats`, returning
+   * the updated event, or null when it is missing, started or would exceed the limit.
+   */
+  addSeats(id: string, seats: number, maxSeats: number, now: Date): Promise<Event | null>;
   /** Locks the row until the surrounding transaction ends. */
   findByIdForUpdate(id: string, db: Queryable): Promise<Event | null>;
   update(id: string, event: UpdateEventInput, now: Date, db?: Queryable): Promise<Event>;
@@ -129,6 +134,19 @@ export function createEventRepository(pool: Queryable): EventRepository {
           WHERE id = $1 AND seats_available >= $2::bigint AND starts_at > $3
           RETURNING ${EVENT_COLUMNS}`,
         [id, tickets, now],
+      );
+      const [row] = rows;
+      return row ? toEvent(row) : null;
+    },
+
+    async addSeats(id, seats, maxSeats, now) {
+      if (!isUuid(id)) return null;
+      const { rows } = await pool.query<EventRow>(
+        `UPDATE events
+            SET seats_available = seats_available + $2, updated_at = $4
+          WHERE id = $1 AND starts_at > $4 AND seats_available + $2 <= $3
+          RETURNING ${EVENT_COLUMNS}`,
+        [id, seats, maxSeats, now],
       );
       const [row] = rows;
       return row ? toEvent(row) : null;

@@ -45,6 +45,8 @@ export const errors = {
     new AppError('INSUFFICIENT_SEATS', 409, `Only ${seatsAvailable} seats available`, {
       seatsAvailable,
     }),
+  seatLimitExceeded: (limit: number) =>
+    new AppError('SEAT_LIMIT_EXCEEDED', 422, `An event cannot have more than ${limit} seats`),
   eventInPast: () => new AppError('EVENT_IN_PAST', 422, 'Event must start in the future'),
   duplicateEventCode: (code: string) =>
     new AppError('DUPLICATE_EVENT_CODE', 409, `Event code ${code} is already in use`),

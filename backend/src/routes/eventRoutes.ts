@@ -5,6 +5,7 @@ import { requireRole } from '../middleware/requireRole';
 import { validateBody, validateQuery } from '../middleware/validate';
 import { bookTicketsSchema } from '../validation/bookingSchemas';
 import {
+  addSeatsSchema,
   createEventSchema,
   searchEventsSchema,
   updateEventSchema,
@@ -27,6 +28,7 @@ export function createEventRouter(
   router.post('/', ...adminOnly, validateBody(createEventSchema), controller.create);
   router.put('/:id', ...adminOnly, validateBody(updateEventSchema), controller.update);
   router.delete('/:id', ...adminOnly, controller.remove);
+  router.post('/:id/add-seats', ...adminOnly, validateBody(addSeatsSchema), controller.addSeats);
   router.post('/:id/book', authenticate, validateBody(bookTicketsSchema), bookings.book);
   return router;
 }
