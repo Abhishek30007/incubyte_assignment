@@ -33,3 +33,25 @@ export interface Event {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export type BookingStatus = 'confirmed' | 'cancelled';
+
+export interface Booking {
+  id: string;
+  userId: string;
+  eventId: string;
+  tickets: number;
+  unitPricePaise: number;
+  totalPricePaise: number;
+  status: BookingStatus;
+  bookedAt: Date;
+  cancelledAt: Date | null;
+}
+
+export type EventSummary = Pick<Event, 'id' | 'code' | 'name' | 'venue' | 'startsAt'>;
+
+/** A booking as shown to its owner: with its event and whether it can still be cancelled. */
+export interface BookingDetails extends Booking {
+  event: EventSummary;
+  cancellable: boolean;
+}

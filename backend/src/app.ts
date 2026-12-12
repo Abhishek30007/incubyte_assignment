@@ -2,6 +2,7 @@ import express, { type Express } from 'express';
 import type { Pool } from 'pg';
 import type { AppConfig } from './config/env';
 import { createAuthController } from './controllers/authController';
+import { createBookingController } from './controllers/bookingController';
 import { createEventController } from './controllers/eventController';
 import type { Clock } from './domain/clock';
 import { createAuthenticate } from './middleware/authenticate';
@@ -16,6 +17,7 @@ import { createEventRouter } from './routes/eventRoutes';
 import { createBcryptPasswordHasher } from './security/passwordHasher';
 import { createJwtTokenService } from './security/tokenService';
 import { createAuthService } from './services/authService';
+import { createBookingService } from './services/bookingService';
 import { createEventService } from './services/eventService';
 
 export interface AppDependencies {
@@ -37,12 +39,11 @@ export function buildApp({ pool, clock, config }: AppDependencies): Express {
     hasher: createBcryptPasswordHasher(config.bcryptCost),
     tokens,
   });
-  const eventService = createEventService({
-    events: createEventRepository(pool),
-    bookings: createBookingRepository(pool),
-    transaction: createTransactionRunner(pool),
-    clock,
-  });
+  const events = createEventRepository(pool);
+  const bookings = createBookingRepository(pool);
+  const transaction = createTransactionRunner(pool);
+  const eventService = createEventService({ events, bookings, transaction, clock });
+  const bookingService = createBookingService({ events, bookings, transaction, clock });
 
   const app = express();
   app.use(express.json());
@@ -51,7 +52,16 @@ export function buildApp({ pool, clock, config }: AppDependencies): Express {
     res.json({ status: 'ok' });
   });
   app.use('/api/auth', createAuthRouter(createAuthController(authService)));
-  app.use('/api/events', createEventRouter(createEventController(eventService), authenticate));
+  app.use(
+    '/api/events',
+    createEventRouter(
+      {
+        events: createEventController(eventService),
+        bookings: createBookingController(bookingService),
+      },
+      authenticate,
+    ),
+  );
 
   app.use(notFound);
   app.use(errorHandler);

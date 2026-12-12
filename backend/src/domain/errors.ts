@@ -41,6 +41,10 @@ export const errors = {
   eventStarted: () => new AppError('EVENT_STARTED', 409, 'Event has already started'),
   eventHasBookings: () =>
     new AppError('EVENT_HAS_BOOKINGS', 409, 'Event has confirmed bookings and cannot be deleted'),
+  insufficientSeats: (seatsAvailable: number) =>
+    new AppError('INSUFFICIENT_SEATS', 409, `Only ${seatsAvailable} seats available`, {
+      seatsAvailable,
+    }),
   eventInPast: () => new AppError('EVENT_IN_PAST', 422, 'Event must start in the future'),
   duplicateEventCode: (code: string) =>
     new AppError('DUPLICATE_EVENT_CODE', 409, `Event code ${code} is already in use`),

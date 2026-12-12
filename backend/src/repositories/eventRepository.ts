@@ -12,6 +12,12 @@ export interface EventRepository {
   create(event: CreateEventInput, now: Date, db?: Queryable): Promise<Event>;
   /** Events with starts_at > now matching every given filter, soonest first (ties by code). */
   search(filters: SearchEventsInput, now: Date): Promise<Event[]>;
+  findById(id: string, db?: Queryable): Promise<Event | null>;
+  /**
+   * Atomically takes `tickets` seats from an upcoming event with enough seats left and returns
+   * the updated event, or null when it is missing, started or short of seats.
+   */
+  reserveSeats(id: string, tickets: number, now: Date, db?: Queryable): Promise<Event | null>;
   /** Locks the row until the surrounding transaction ends. */
   findByIdForUpdate(id: string, db: Queryable): Promise<Event | null>;
   update(id: string, event: UpdateEventInput, now: Date, db?: Queryable): Promise<Event>;
@@ -102,6 +108,30 @@ export function createEventRepository(pool: Queryable): EventRepository {
         params,
       );
       return rows.map(toEvent);
+    },
+
+    async findById(id, db = pool) {
+      if (!isUuid(id)) return null;
+      const { rows } = await db.query<EventRow>(
+        `SELECT ${EVENT_COLUMNS} FROM events WHERE id = $1`,
+        [id],
+      );
+      const [row] = rows;
+      return row ? toEvent(row) : null;
+    },
+
+    async reserveSeats(id, tickets, now, db = pool) {
+      if (!isUuid(id)) return null;
+      // bigint casts keep absurd ticket counts a clean "not enough seats" instead of an overflow.
+      const { rows } = await db.query<EventRow>(
+        `UPDATE events
+            SET seats_available = seats_available - $2::bigint, updated_at = $3
+          WHERE id = $1 AND seats_available >= $2::bigint AND starts_at > $3
+          RETURNING ${EVENT_COLUMNS}`,
+        [id, tickets, now],
+      );
+      const [row] = rows;
+      return row ? toEvent(row) : null;
     },
 
     async findByIdForUpdate(id, db) {
