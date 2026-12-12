@@ -1,0 +1,166 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { delay, http, HttpResponse } from 'msw';
+import { Route, Routes, useLocation } from 'react-router';
+import { DashboardPage } from '../DashboardPage';
+import { renderWithProviders, userSession } from '../../test/render';
+import { API, server } from '../../test/server';
+import type { EventDto } from '../../types';
+
+const event = (code: string, name: string, overrides: Partial<EventDto> = {}): EventDto => ({
+  id: `id-${code}`,
+  code,
+  name,
+  venue: 'NSCI Dome, Mumbai',
+  category: 'concert',
+  startsAt: '2027-01-10T14:30:00.000Z',
+  pricePaise: 150000,
+  seatsAvailable: 100,
+  createdAt: '2026-12-01T09:00:00.000Z',
+  updatedAt: '2026-12-01T09:00:00.000Z',
+  ...overrides,
+});
+
+const rock = event('ROCK-1', 'Rock Night');
+const jazz = event('JAZZ-1', 'Jazz by the Bay', { venue: 'Blue Frog, Mumbai' });
+
+function LocationProbe() {
+  return <output aria-label="Current URL search">{useLocation().search}</output>;
+}
+
+const routes = (
+  <Routes>
+    <Route
+      path="/"
+      element={
+        <>
+          <DashboardPage />
+          <LocationProbe />
+        </>
+      }
+    />
+  </Routes>
+);
+
+const renderDashboard = (route = '/') =>
+  renderWithProviders(routes, { route, session: userSession });
+
+/** Records every list/search request's path + query string and answers with `events`. */
+function mockEvents(respond: (url: URL) => EventDto[] | Response) {
+  const requests: string[] = [];
+  const handler = ({ request }: { request: Request }) => {
+    const url = new URL(request.url);
+    requests.push(`${url.pathname}${url.search}`);
+    const result = respond(url);
+    return result instanceof Response ? result : HttpResponse.json({ events: result });
+  };
+  server.use(http.get(`${API}/api/events`, handler), http.get(`${API}/api/events/search`, handler));
+  return requests;
+}
+
+const eventList = () => screen.findByRole('list', { name: 'Events' });
+const cardNames = async () =>
+  within(await eventList())
+    .getAllByRole('article')
+    .map((card) => within(card).getByRole('heading').textContent);
+const currentSearch = () => screen.getByLabelText('Current URL search').textContent;
+
+describe('DashboardPage (FE-3, FE-4)', () => {
+  it('shows a loading state, then the upcoming events as cards in API order', async () => {
+    server.use(
+      http.get(`${API}/api/events`, async () => {
+        await delay(50);
+        return HttpResponse.json({ events: [rock, jazz] });
+      }),
+    );
+    renderDashboard();
+
+    expect(screen.getByRole('heading', { name: 'Upcoming events' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading events' })).toBeInTheDocument();
+    expect(await cardNames()).toEqual(['Rock Night', 'Jazz by the Bay']);
+    expect(screen.queryByRole('status', { name: 'Loading events' })).not.toBeInTheDocument();
+  });
+
+  it('uses the plain list endpoint when no filters are set', async () => {
+    const requests = mockEvents(() => [rock]);
+    renderDashboard();
+
+    await eventList();
+    expect(requests).toEqual(['/api/events']);
+  });
+
+  it('searches with filters from the URL and pre-fills the panel', async () => {
+    const requests = mockEvents(() => [rock]);
+    renderDashboard('/?name=rock&maxPrice=2000');
+
+    await eventList();
+    expect(requests).toEqual(['/api/events/search?name=rock&maxPricePaise=200000']);
+    expect(screen.getByLabelText('Name')).toHaveValue('rock');
+    expect(screen.getByLabelText('Max price (₹)')).toHaveValue('2000');
+  });
+
+  it('applies filters: updates the URL and shows the matching events', async () => {
+    const requests = mockEvents((url) => (url.searchParams.get('venue') ? [jazz] : [rock, jazz]));
+    renderDashboard();
+    await eventList();
+
+    await userEvent.type(screen.getByLabelText('Venue'), 'blue frog');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(await screen.findByText('Jazz by the Bay')).toBeInTheDocument();
+    expect(await cardNames()).toEqual(['Jazz by the Bay']);
+    expect(currentSearch()).toBe('?venue=blue+frog');
+    expect(requests.at(-1)).toBe('/api/events/search?venue=blue+frog');
+  });
+
+  it('clears filters: resets the URL and lists all events again', async () => {
+    const requests = mockEvents((url) =>
+      url.pathname.endsWith('/search') ? [jazz] : [rock, jazz],
+    );
+    renderDashboard('/?venue=blue');
+    await eventList();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+    expect(await screen.findByText('Rock Night')).toBeInTheDocument();
+    expect(currentSearch()).toBe('');
+    expect(requests.at(-1)).toBe('/api/events');
+    expect(screen.getByLabelText('Venue')).toHaveValue('');
+  });
+
+  it('shows a friendly empty state when there are no upcoming events', async () => {
+    mockEvents(() => []);
+    renderDashboard();
+
+    expect(await screen.findByText('No upcoming events right now.')).toBeInTheDocument();
+  });
+
+  it('shows a different empty state when nothing matches the filters', async () => {
+    mockEvents(() => []);
+    renderDashboard('/?name=zzz');
+
+    expect(await screen.findByText('No events match your filters.')).toBeInTheDocument();
+  });
+
+  it('shows an error with a retry that reloads the events', async () => {
+    let attempts = 0;
+    mockEvents(() => {
+      attempts += 1;
+      return attempts === 1
+        ? HttpResponse.json(
+            { error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } },
+            { status: 500 },
+          )
+        : [rock];
+    });
+    renderDashboard();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("Couldn't load events");
+    expect(alert).toHaveTextContent('Something went wrong');
+
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    expect(await cardNames()).toEqual(['Rock Night']);
+  });
+});

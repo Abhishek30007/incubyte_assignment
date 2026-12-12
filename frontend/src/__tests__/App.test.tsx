@@ -19,4 +19,10 @@ describe('App shell', () => {
     expect(within(main).getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     expect(within(main).getByRole('link', { name: 'Back to events' })).toHaveAttribute('href', '/');
   });
+
+  it('sends a logged-out visitor from the dashboard to the login page', () => {
+    renderWithProviders(<App />, { route: '/' });
+
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+  });
 });
