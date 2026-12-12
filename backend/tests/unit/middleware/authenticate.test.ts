@@ -1,4 +1,4 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { fixedClock } from '../../../src/domain/clock';
 import { AppError } from '../../../src/domain/errors';
 import type { User } from '../../../src/domain/types';
@@ -29,7 +29,7 @@ const requestWith = (authorization?: string) =>
 
 async function run(authorization: string | undefined, users = usersWith(storedUser)) {
   const req = requestWith(authorization);
-  const next = jest.fn<void, Parameters<NextFunction>>();
+  const next = jest.fn((_error?: unknown) => undefined);
   const authenticate = createAuthenticate({ tokens: tokensAt(NOW), users });
   await authenticate(req, {} as Response, next);
   return { req, next };

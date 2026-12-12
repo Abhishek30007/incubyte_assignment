@@ -10,6 +10,7 @@ export interface NewUser {
 export interface UserRepository {
   create(user: NewUser): Promise<User>;
   findByEmail(email: string): Promise<User | null>;
+  findById(id: string): Promise<User | null>;
 }
 
 interface UserRow {
@@ -51,6 +52,14 @@ export function createUserRepository(db: Queryable): UserRepository {
         `SELECT ${USER_COLUMNS} FROM users WHERE lower(email) = lower($1)`,
         [email],
       );
+      const [row] = rows;
+      return row ? toUser(row) : null;
+    },
+
+    async findById(id) {
+      const { rows } = await db.query<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [
+        id,
+      ]);
       const [row] = rows;
       return row ? toUser(row) : null;
     },

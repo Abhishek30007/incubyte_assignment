@@ -33,6 +33,7 @@ export const errors = {
   validation: (details: unknown) =>
     new AppError('VALIDATION_ERROR', 422, 'Request validation failed', details),
   emailTaken: () => new AppError('EMAIL_TAKEN', 409, 'An account with this email already exists'),
+  unauthenticated: () => new AppError('UNAUTHENTICATED', 401, 'Authentication required'),
   invalidCredentials: () => new AppError('INVALID_CREDENTIALS', 401, 'Invalid email or password'),
   internal: () => new AppError('INTERNAL_ERROR', 500, 'Something went wrong'),
 };
