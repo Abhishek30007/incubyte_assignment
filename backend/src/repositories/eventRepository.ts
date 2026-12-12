@@ -1,9 +1,14 @@
 import type { Queryable } from '../db/queryable';
+import { isUuid } from '../domain/ids';
 import type { Category, Event } from '../domain/types';
-import type { CreateEventInput } from '../validation/eventSchemas';
+import type { CreateEventInput, UpdateEventInput } from '../validation/eventSchemas';
 
+/** Each method runs on the repository's pool unless a transaction client is passed as `db`. */
 export interface EventRepository {
-  create(event: CreateEventInput, now: Date): Promise<Event>;
+  create(event: CreateEventInput, now: Date, db?: Queryable): Promise<Event>;
+  /** Locks the row until the surrounding transaction ends. */
+  findByIdForUpdate(id: string, db: Queryable): Promise<Event | null>;
+  update(id: string, event: UpdateEventInput, now: Date, db?: Queryable): Promise<Event>;
 }
 
 interface EventRow {
@@ -22,6 +27,12 @@ interface EventRow {
 const EVENT_COLUMNS =
   'id, code, name, venue, category, starts_at, price_paise, seats_available, created_at, updated_at';
 
+const singleEvent = (rows: EventRow[], operation: string): Event => {
+  const [row] = rows;
+  if (!row) throw new Error(`${operation} returned no row`);
+  return toEvent(row);
+};
+
 const toEvent = (row: EventRow): Event => ({
   id: row.id,
   code: row.code,
@@ -35,9 +46,9 @@ const toEvent = (row: EventRow): Event => ({
   updatedAt: row.updated_at,
 });
 
-export function createEventRepository(db: Queryable): EventRepository {
+export function createEventRepository(pool: Queryable): EventRepository {
   return {
-    async create(event, now) {
+    async create(event, now, db = pool) {
       const { rows } = await db.query<EventRow>(
         `INSERT INTO events
            (code, name, venue, category, starts_at, price_paise, seats_available, created_at, updated_at)
@@ -54,9 +65,38 @@ export function createEventRepository(db: Queryable): EventRepository {
           now,
         ],
       );
+      return singleEvent(rows, 'INSERT INTO events');
+    },
+
+    async findByIdForUpdate(id, db) {
+      if (!isUuid(id)) return null;
+      const { rows } = await db.query<EventRow>(
+        `SELECT ${EVENT_COLUMNS} FROM events WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
       const [row] = rows;
-      if (!row) throw new Error('INSERT INTO events returned no row');
-      return toEvent(row);
+      return row ? toEvent(row) : null;
+    },
+
+    async update(id, event, now, db = pool) {
+      const { rows } = await db.query<EventRow>(
+        `UPDATE events
+            SET code = $2, name = $3, venue = $4, category = $5, starts_at = $6,
+                price_paise = $7, updated_at = $8
+          WHERE id = $1
+          RETURNING ${EVENT_COLUMNS}`,
+        [
+          id,
+          event.code,
+          event.name,
+          event.venue,
+          event.category,
+          event.startsAt,
+          event.pricePaise,
+          now,
+        ],
+      );
+      return singleEvent(rows, 'UPDATE events');
     },
   };
 }

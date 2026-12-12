@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import type { Event } from '../domain/types';
 import type { EventService } from '../services/eventService';
-import type { CreateEventInput } from '../validation/eventSchemas';
+import type { CreateEventInput, UpdateEventInput } from '../validation/eventSchemas';
 
 export const toEventDto = (event: Event) => ({
   id: event.id,
@@ -20,6 +20,13 @@ export function createEventController(events: EventService) {
   return {
     async create(req: Request<object, unknown, CreateEventInput>, res: Response): Promise<void> {
       res.status(201).json(toEventDto(await events.create(req.body)));
+    },
+
+    async update(
+      req: Request<{ id: string }, unknown, UpdateEventInput>,
+      res: Response,
+    ): Promise<void> {
+      res.json(toEventDto(await events.update(req.params.id, req.body)));
     },
   };
 }

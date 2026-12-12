@@ -7,6 +7,7 @@ import type { Clock } from './domain/clock';
 import { createAuthenticate } from './middleware/authenticate';
 import { errorHandler } from './middleware/errorHandler';
 import { notFound } from './middleware/notFound';
+import { createTransactionRunner } from './db/transaction';
 import { createEventRepository } from './repositories/eventRepository';
 import { createUserRepository } from './repositories/userRepository';
 import { createAuthRouter } from './routes/authRoutes';
@@ -35,7 +36,11 @@ export function buildApp({ pool, clock, config }: AppDependencies): Express {
     hasher: createBcryptPasswordHasher(config.bcryptCost),
     tokens,
   });
-  const eventService = createEventService({ events: createEventRepository(pool), clock });
+  const eventService = createEventService({
+    events: createEventRepository(pool),
+    transaction: createTransactionRunner(pool),
+    clock,
+  });
 
   const app = express();
   app.use(express.json());

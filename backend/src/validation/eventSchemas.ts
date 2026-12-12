@@ -21,4 +21,7 @@ export const createEventSchema = z.strictObject({
   seatsAvailable: z.int().min(0).max(100_000),
 });
 
+export const updateEventSchema = z.strictObject(editableEventFields);
+
 export type CreateEventInput = z.output<typeof createEventSchema>;
+export type UpdateEventInput = z.output<typeof updateEventSchema>;
