@@ -1,6 +1,7 @@
 import request from 'supertest';
-import { userToken } from '../helpers/auth';
+import { registerUser, userToken } from '../helpers/auth';
 import { buildTestApp } from '../helpers/app';
+import { insertBooking } from '../helpers/bookings';
 import { createTestPool, truncateAll } from '../helpers/db';
 import { findEventRow, insertEvent } from '../helpers/events';
 
@@ -57,5 +58,22 @@ describe('concurrent bookings', () => {
     expect(statuses.filter((status) => status === 409)).toHaveLength(10);
     expect((await findEventRow(pool, eventId))?.seats_available).toBe(0);
     expect(await confirmedTickets(eventId)).toEqual({ bookings: 10, tickets: 10 });
+  });
+
+  it('returns the seats exactly once when the owner cancels twice at the same time (BR-5.7)', async () => {
+    const eventId = await insertEvent(pool, { seatsAvailable: 3 });
+    const owner = await registerUser(app);
+    const bookingId = await insertBooking(pool, { eventId, userId: owner.userId, tickets: 2 });
+    const cancel = () =>
+      request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${owner.token}`);
+
+    const responses = await Promise.all([cancel(), cancel()]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+    const rejected = responses.find((response) => response.status === 409);
+    expect(rejected?.body.error.code).toBe('BOOKING_ALREADY_CANCELLED');
+    expect((await findEventRow(pool, eventId))?.seats_available).toBe(5);
   });
 });
