@@ -1,12 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
-import { DatabaseError } from 'pg';
+import { isUniqueViolation } from '../db/pgErrors';
 import { AppError, errors } from '../domain/errors';
-
-const UNIQUE_VIOLATION = '23505';
-
-const uniqueViolationErrors: Record<string, () => AppError> = {
-  users_email_key: errors.emailTaken,
-};
 
 /** express.json() rejects an unparsable body with an error typed 'entity.parse.failed'. */
 const isJsonParseError = (error: unknown): boolean =>
@@ -15,10 +9,7 @@ const isJsonParseError = (error: unknown): boolean =>
 function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error;
   if (isJsonParseError(error)) return errors.malformedJson();
-  if (error instanceof DatabaseError && error.code === UNIQUE_VIOLATION && error.constraint) {
-    const mapped = uniqueViolationErrors[error.constraint];
-    if (mapped) return mapped();
-  }
+  if (isUniqueViolation(error, 'users_email_key')) return errors.emailTaken();
   console.error(error);
   return errors.internal();
 }

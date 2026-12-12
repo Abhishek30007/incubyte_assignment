@@ -37,6 +37,9 @@ export const errors = {
   invalidCredentials: () => new AppError('INVALID_CREDENTIALS', 401, 'Invalid email or password'),
   notFound: () => new AppError('NOT_FOUND', 404, 'Route not found'),
   malformedJson: () => new AppError('MALFORMED_JSON', 400, 'Request body is not valid JSON'),
+  eventInPast: () => new AppError('EVENT_IN_PAST', 422, 'Event must start in the future'),
+  duplicateEventCode: (code: string) =>
+    new AppError('DUPLICATE_EVENT_CODE', 409, `Event code ${code} is already in use`),
   internal: () => new AppError('INTERNAL_ERROR', 500, 'Something went wrong'),
   forbidden: () =>
     new AppError('FORBIDDEN', 403, 'You do not have permission to perform this action'),

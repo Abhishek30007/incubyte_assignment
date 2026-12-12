@@ -65,7 +65,7 @@ backend/migrations/      node-pg-migrate SQL migrations
   - `authenticate(tokenService, userRepo)` — parses Bearer token, verifies, loads user, sets `req.user = { id, role }`; else 401 `UNAUTHENTICATED`.
   - `requireRole('admin')` — 403 `FORBIDDEN` if role mismatch. Always mounted after `authenticate`.
   - `validate(schema, source)` — zod `.strict()` parse; replaces `req.body`/`req.query` with parsed data; failure → 422 `VALIDATION_ERROR` with `details`.
-  - `errorHandler` — maps `AppError` → status + body; body-parser SyntaxError → 400 `MALFORMED_JSON`; pg unique violation on `events_code_key` → 409 `DUPLICATE_EVENT_CODE`, on `users_email_key` → 409 `EMAIL_TAKEN`; anything else → 500 `INTERNAL_ERROR` (logged, no stack leaked).
+  - `errorHandler` — maps `AppError` → status + body; body-parser SyntaxError → 400 `MALFORMED_JSON`; pg unique violation on `users_email_key` → 409 `EMAIL_TAKEN`; anything else → 500 `INTERNAL_ERROR` (logged, no stack leaked).
 - **Clock** — `interface Clock { now(): Date }` injected into services (and passed into SQL as `$now` parameter, never `NOW()` in SQL), so "now" is deterministic in tests. `buildApp({ clock })` lets integration tests fix time.
 
 ## 3. Database schema
@@ -96,8 +96,8 @@ CREATE TABLE events (
   starts_at       timestamptz NOT NULL,
   price_paise     integer NOT NULL CHECK (price_paise >= 0),
   seats_available integer NOT NULL CHECK (seats_available >= 0),
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  updated_at      timestamptz NOT NULL DEFAULT now(),
+  created_at      timestamptz NOT NULL,  -- set from the injected Clock, never NOW()
+  updated_at      timestamptz NOT NULL,
   CONSTRAINT events_code_key UNIQUE (code),
   CONSTRAINT events_code_upper CHECK (code = upper(code))
 );
@@ -174,7 +174,8 @@ COMMIT;
 ### 4.3 Other writes
 - **add-seats:** `UPDATE events SET seats_available = seats_available + $n WHERE id = $id AND starts_at > $now AND seats_available + $n <= 1000000 RETURNING *`; on 0 rows, read to choose 404 / 409 `EVENT_STARTED` / 422 `SEAT_LIMIT_EXCEEDED`.
 - **delete:** transaction: `SELECT ... FROM events WHERE id = $id FOR UPDATE` (blocks concurrent bookings on this event), `SELECT EXISTS(... status = 'confirmed')`, then `DELETE`.
-- **update:** `SELECT ... FOR UPDATE`, check started/past, `UPDATE`; duplicate code caught via the unique constraint (race-safe) and mapped to 409.
+- **create/update:** duplicate code is caught via the `events_code_key` unique constraint (race-safe); `eventService` translates that violation into 409 `DUPLICATE_EVENT_CODE` so the message can name the code.
+- **update:** `SELECT ... FOR UPDATE`, check started/past, `UPDATE`.
 
 ## 5. API contract
 
