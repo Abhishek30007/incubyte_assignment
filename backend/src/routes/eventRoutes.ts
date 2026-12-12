@@ -10,6 +10,7 @@ export function createEventRouter(
 ): Router {
   const router = Router();
   const adminOnly = [authenticate, requireRole('admin')];
+  router.get('/', authenticate, controller.list);
   router.post('/', ...adminOnly, validateBody(createEventSchema), controller.create);
   router.put('/:id', ...adminOnly, validateBody(updateEventSchema), controller.update);
   router.delete('/:id', ...adminOnly, controller.remove);

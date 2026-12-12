@@ -8,6 +8,7 @@ import type { EventRepository } from '../repositories/eventRepository';
 import type { CreateEventInput, UpdateEventInput } from '../validation/eventSchemas';
 
 export interface EventService {
+  listUpcoming(): Promise<Event[]>;
   create(input: CreateEventInput): Promise<Event>;
   update(id: string, input: UpdateEventInput): Promise<Event>;
   delete(id: string): Promise<void>;
@@ -37,6 +38,10 @@ export function createEventService({
   clock,
 }: EventServiceDependencies): EventService {
   return {
+    listUpcoming() {
+      return events.listUpcoming(clock.now());
+    },
+
     async create(input) {
       const now = clock.now();
       if (input.startsAt <= now) throw errors.eventInPast();

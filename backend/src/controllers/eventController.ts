@@ -18,6 +18,11 @@ export const toEventDto = (event: Event) => ({
 
 export function createEventController(events: EventService) {
   return {
+    async list(_req: Request, res: Response): Promise<void> {
+      const upcoming = await events.listUpcoming();
+      res.json({ events: upcoming.map(toEventDto) });
+    },
+
     async create(req: Request<object, unknown, CreateEventInput>, res: Response): Promise<void> {
       res.status(201).json(toEventDto(await events.create(req.body)));
     },
