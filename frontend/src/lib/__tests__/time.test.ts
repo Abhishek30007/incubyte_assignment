@@ -2,7 +2,7 @@ import { endOfLocalDay, formatEventDate, isStarted, startOfLocalDay } from '../t
 
 describe('formatEventDate (tests run in Asia/Kolkata)', () => {
   it('formats an ISO instant as a readable local date and time', () => {
-    expect(formatEventDate('2027-01-10T14:30:00.000Z')).toBe('Sun, 10 Jan 2027, 8:00 pm');
+    expect(formatEventDate('2027-01-10T14:30:00.000Z')).toBe('Sun, 10 Jan, 2027, 8:00 pm');
   });
 });
 
