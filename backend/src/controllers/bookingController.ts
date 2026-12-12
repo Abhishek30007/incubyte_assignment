@@ -41,6 +41,11 @@ export function createBookingController(bookings: BookingService) {
       const mine = await bookings.listMine(currentUserId(req));
       res.json({ bookings: mine.map(toBookingDto) });
     },
+
+    async cancel(req: Request<{ id: string }>, res: Response): Promise<void> {
+      const result = await bookings.cancel(currentUserId(req), req.params.id);
+      res.json(toBookingResultDto(result));
+    },
   };
 }
 

@@ -23,6 +23,8 @@ export interface EventRepository {
    * the updated event, or null when it is missing, started or would exceed the limit.
    */
   addSeats(id: string, seats: number, maxSeats: number, now: Date): Promise<Event | null>;
+  /** Gives cancelled tickets back to the event and returns its new seat count. */
+  returnSeats(id: string, seats: number, now: Date, db: Queryable): Promise<number>;
   /** Locks the row until the surrounding transaction ends. */
   findByIdForUpdate(id: string, db: Queryable): Promise<Event | null>;
   update(id: string, event: UpdateEventInput, now: Date, db?: Queryable): Promise<Event>;
@@ -150,6 +152,18 @@ export function createEventRepository(pool: Queryable): EventRepository {
       );
       const [row] = rows;
       return row ? toEvent(row) : null;
+    },
+
+    async returnSeats(id, seats, now, db) {
+      const { rows } = await db.query<{ seats_available: number }>(
+        `UPDATE events SET seats_available = seats_available + $2, updated_at = $3
+          WHERE id = $1
+          RETURNING seats_available`,
+        [id, seats, now],
+      );
+      const seatsAvailable = rows[0]?.seats_available;
+      if (seatsAvailable === undefined) throw new Error('UPDATE events returned no row');
+      return seatsAvailable;
     },
 
     async findByIdForUpdate(id, db) {

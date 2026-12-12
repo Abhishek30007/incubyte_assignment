@@ -53,4 +53,7 @@ export const errors = {
   internal: () => new AppError('INTERNAL_ERROR', 500, 'Something went wrong'),
   forbidden: () =>
     new AppError('FORBIDDEN', 403, 'You do not have permission to perform this action'),
+  bookingNotFound: () => new AppError('BOOKING_NOT_FOUND', 404, 'Booking not found'),
+  bookingAlreadyCancelled: () =>
+    new AppError('BOOKING_ALREADY_CANCELLED', 409, 'Booking is already cancelled'),
 };

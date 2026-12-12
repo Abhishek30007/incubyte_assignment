@@ -13,11 +13,15 @@ export interface BookingResult {
 export interface BookingService {
   book(userId: string, eventId: string, tickets: number): Promise<BookingResult>;
   listMine(userId: string): Promise<BookingDetails[]>;
+  cancel(userId: string, bookingId: string): Promise<BookingResult>;
 }
 
 interface BookingServiceDependencies {
-  events: Pick<EventRepository, 'reserveSeats' | 'findById'>;
-  bookings: Pick<BookingRepository, 'create' | 'listForUser'>;
+  events: Pick<EventRepository, 'reserveSeats' | 'findById' | 'returnSeats'>;
+  bookings: Pick<
+    BookingRepository,
+    'create' | 'listForUser' | 'findByIdForUpdate' | 'markCancelled'
+  >;
   transaction: TransactionRunner;
   clock: Clock;
 }
@@ -69,6 +73,22 @@ export function createBookingService({
       const now = clock.now();
       const rows = await bookings.listForUser(userId);
       return rows.map(({ booking, event }) => withDetails(booking, event, now));
+    },
+
+    cancel(userId, bookingId) {
+      return transaction(async (db) => {
+        // The booking row lock makes a concurrent second cancel wait, then see 'cancelled' (HLD §4.2).
+        const found = await bookings.findByIdForUpdate(bookingId, db);
+        // Someone else's booking is reported as missing so its existence isn't disclosed.
+        if (!found || found.booking.userId !== userId) throw errors.bookingNotFound();
+        const { booking, event } = found;
+        if (booking.status === 'cancelled') throw errors.bookingAlreadyCancelled();
+        const now = clock.now();
+        if (event.startsAt <= now) throw errors.eventStarted();
+        const cancelled = await bookings.markCancelled(booking.id, now, db);
+        const seatsAvailable = await events.returnSeats(event.id, booking.tickets, now, db);
+        return { booking: withDetails(cancelled, event, now), seatsAvailable };
+      });
     },
   };
 }
