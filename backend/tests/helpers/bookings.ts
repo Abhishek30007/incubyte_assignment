@@ -21,6 +21,7 @@ interface BookingSeed {
   status?: 'confirmed' | 'cancelled';
   tickets?: number;
   unitPricePaise?: number;
+  bookedAt?: Date;
 }
 
 /** Inserts a booking straight into the DB (creating a user if none is given). */
@@ -29,6 +30,7 @@ export async function insertBooking(pool: Pool, seed: BookingSeed): Promise<stri
   const status = seed.status ?? 'confirmed';
   const tickets = seed.tickets ?? 2;
   const unitPricePaise = seed.unitPricePaise ?? 150000;
+  const bookedAt = seed.bookedAt ?? SEEDED_AT;
   const { rows } = await pool.query<{ id: string }>(
     `INSERT INTO bookings
        (user_id, event_id, tickets, unit_price_paise, total_price_paise, status, booked_at, cancelled_at)
@@ -41,8 +43,8 @@ export async function insertBooking(pool: Pool, seed: BookingSeed): Promise<stri
       unitPricePaise,
       unitPricePaise * tickets,
       status,
-      SEEDED_AT,
-      status === 'cancelled' ? SEEDED_AT : null,
+      bookedAt,
+      status === 'cancelled' ? bookedAt : null,
     ],
   );
   const id = rows[0]?.id;
