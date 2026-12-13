@@ -69,3 +69,26 @@ describe('App shell', () => {
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
 });
+
+describe('Page titles (FE-9)', () => {
+  beforeEach(() => {
+    server.use(
+      http.get(`${API}/api/events`, () => HttpResponse.json({ events: [] })),
+      http.get(`${API}/api/bookings/me`, () => HttpResponse.json({ bookings: [] })),
+    );
+  });
+
+  it.each([
+    { route: '/login', session: undefined, page: 'Log in' },
+    { route: '/register', session: undefined, page: 'Create an account' },
+    { route: '/', session: userSession, page: 'Upcoming events' },
+    { route: '/bookings', session: userSession, page: 'My bookings' },
+    { route: '/admin/events/new', session: adminSession, page: 'New event' },
+    { route: '/admin/events/e-1/edit', session: adminSession, page: 'Edit event' },
+    { route: '/nowhere', session: undefined, page: 'Page not found' },
+  ])('titles $route as "$page"', async ({ route, session, page }) => {
+    renderWithProviders(<App />, { route, session });
+
+    await vi.waitFor(() => expect(document.title).toBe(`${page} · Event Ticket Booking`));
+  });
+});
