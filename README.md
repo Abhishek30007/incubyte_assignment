@@ -113,6 +113,21 @@ npm run dev                 # http://localhost:5173
 
 Admin: the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `backend/.env` (then run `npm run seed:admin`). Users: register through the UI. There is no way to become admin through the API.
 
+## Run with Docker
+
+Runs PostgreSQL, the API and the production build of the SPA (served by nginx) with one command; no local Node needed.
+
+```bash
+docker compose up --build -d             # postgres :5432, api :4000 (runs migrations on start), web :8080
+docker compose exec api npm run seed:admin
+```
+
+Then open **http://localhost:8080** and log in with the admin account.
+
+- **Credentials:** without a root `.env`, the compose file uses local-only defaults: admin `admin@example.com` / `change-me-admin-password`, plus a built-in development JWT secret. To use your own, create a `.env` next to `docker-compose.yml` (git-ignored) with `JWT_SECRET` (≥ 32 chars), `ADMIN_EMAIL` and `ADMIN_PASSWORD` before `docker compose up`. Don't use the defaults anywhere public.
+- **Shared with local dev:** the API container uses the same `tickets_dev` database and ports (4000, 5432) as the local setup above, so stop `npm run dev` first. Seeding updates an existing admin with the same email.
+- **Stop:** `docker compose down` (add `-v` to also delete the database volume).
+
 ## Running tests
 
 ```bash
