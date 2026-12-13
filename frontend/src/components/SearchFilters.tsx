@@ -11,6 +11,9 @@ const CATEGORY_OPTIONS = [
   ...CATEGORIES.map((category) => ({ value: category, label: categoryLabel(category) })),
 ];
 
+/** Text fields and buttons span both columns on phones; dates and prices sit in pairs. */
+const WIDE = 'col-span-2 sm:col-span-1';
+
 interface SearchFiltersProps {
   initialValues: FilterValues;
   onApply(values: FilterValues): void;
@@ -44,15 +47,16 @@ export function SearchFilters({ initialValues, onApply, onClear }: SearchFilters
       aria-label="Search events"
       noValidate
       onSubmit={handleSubmit}
-      className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4"
+      className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:gap-x-4 lg:grid-cols-4"
     >
-      <FormField label="Name" value={values.name} onChange={update('name')} />
-      <FormField label="Venue" value={values.venue} onChange={update('venue')} />
+      <FormField label="Name" value={values.name} onChange={update('name')} className={WIDE} />
+      <FormField label="Venue" value={values.venue} onChange={update('venue')} className={WIDE} />
       <SelectField
         label="Category"
         options={CATEGORY_OPTIONS}
         value={values.category}
         onChange={update('category')}
+        className={WIDE}
       />
       <FormField label="From" type="date" value={values.from} onChange={update('from')} />
       <FormField
@@ -76,7 +80,7 @@ export function SearchFilters({ initialValues, onApply, onClear }: SearchFilters
         onChange={update('maxPrice')}
         error={errors.maxPrice}
       />
-      <div className="flex items-end gap-2">
+      <div className={`flex items-end gap-2 ${WIDE}`}>
         <button
           type="submit"
           className="flex-1 rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
