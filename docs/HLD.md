@@ -28,7 +28,7 @@ Repository layout:
 /backend   Express API, migrations (node-pg-migrate), Jest tests
 /frontend  React SPA, Vitest + RTL tests
 /e2e       Playwright tests
-/docs      PRD, HLD, TEST_REPORT
+/docs      PRD, HLD, test-report/ (SUMMARY.md + coverage), screenshots/
 /prompts   Unedited AI chat history
 docker-compose.yml   Postgres (dev + test databases)
 ```
