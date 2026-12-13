@@ -320,3 +320,67 @@ describe('AdminEventFormPage — add seats (FE-7)', () => {
     expect(section).toHaveTextContent('200 seats available');
   });
 });
+
+describe('AdminEventFormPage — delete (FE-7)', () => {
+  const confirmDialog = () => screen.getByRole('alertdialog', { name: 'Delete event?' });
+
+  async function openDelete() {
+    mockEventList();
+    renderAt('/admin/events/e-1/edit');
+    await screen.findByRole('heading', { name: 'Edit event' });
+    const section = screen.getByRole('region', { name: 'Delete event' });
+    await userEvent.click(within(section).getByRole('button', { name: 'Delete event' }));
+  }
+
+  it('asks for confirmation, deletes, then returns to the dashboard with a toast', async () => {
+    let sentAuth: string | null = null;
+    server.use(
+      http.delete(`${API}/api/events/e-1`, ({ request }) => {
+        sentAuth = request.headers.get('Authorization');
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await openDelete();
+
+    expect(confirmDialog()).toHaveAccessibleDescription(
+      "Rock Night will be removed permanently. This can't be undone.",
+    );
+    await userEvent.click(within(confirmDialog()).getByRole('button', { name: 'Delete event' }));
+
+    expect(
+      await screen.findByText('Dashboard toast: Event Rock Night deleted.'),
+    ).toBeInTheDocument();
+    expect(sentAuth).toBe('Bearer admin-jwt');
+  });
+
+  it('keeps the event when the admin changes their mind', async () => {
+    const requests = vi.fn();
+    server.use(http.delete(`${API}/api/events/e-1`, requests));
+    await openDelete();
+
+    await userEvent.click(within(confirmDialog()).getByRole('button', { name: 'Keep event' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit event' })).toBeInTheDocument();
+    expect(requests).not.toHaveBeenCalled();
+  });
+
+  it('shows the 409 message in the dialog when the event has bookings', async () => {
+    server.use(
+      http.delete(`${API}/api/events/e-1`, () =>
+        errorResponse(
+          409,
+          'EVENT_HAS_BOOKINGS',
+          'Event has confirmed bookings and cannot be deleted',
+        ),
+      ),
+    );
+    await openDelete();
+
+    await userEvent.click(within(confirmDialog()).getByRole('button', { name: 'Delete event' }));
+
+    expect(await within(confirmDialog()).findByRole('alert')).toHaveTextContent(
+      'Event has confirmed bookings and cannot be deleted',
+    );
+  });
+});
