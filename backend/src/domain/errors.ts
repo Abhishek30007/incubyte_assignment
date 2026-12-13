@@ -30,6 +30,11 @@ export class AppError extends Error {
   }
 }
 
+const insufficientSeatsMessage = (seatsAvailable: number): string =>
+  seatsAvailable === 0
+    ? 'No seats available'
+    : `Only ${seatsAvailable} ${seatsAvailable === 1 ? 'seat' : 'seats'} available`;
+
 export const errors = {
   validation: (details: unknown) =>
     new AppError('VALIDATION_ERROR', 422, 'Request validation failed', details),
@@ -43,7 +48,7 @@ export const errors = {
   eventHasBookings: () =>
     new AppError('EVENT_HAS_BOOKINGS', 409, 'Event has confirmed bookings and cannot be deleted'),
   insufficientSeats: (seatsAvailable: number) =>
-    new AppError('INSUFFICIENT_SEATS', 409, `Only ${seatsAvailable} seats available`, {
+    new AppError('INSUFFICIENT_SEATS', 409, insufficientSeatsMessage(seatsAvailable), {
       seatsAvailable,
     }),
   seatLimitExceeded: (limit: number) =>
