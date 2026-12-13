@@ -164,3 +164,74 @@ describe('DashboardPage (FE-3, FE-4)', () => {
     expect(await cardNames()).toEqual(['Rock Night']);
   });
 });
+
+describe('DashboardPage booking (FE-5)', () => {
+  const card = (name: string) => screen.findByRole('article', { name });
+
+  function mockBooking() {
+    server.use(
+      http.post(`${API}/api/events/id-ROCK-1/book`, async ({ request }) => {
+        const { tickets } = (await request.json()) as { tickets: number };
+        return HttpResponse.json(
+          {
+            booking: {
+              id: 'b-1',
+              eventId: rock.id,
+              tickets,
+              unitPricePaise: rock.pricePaise,
+              totalPricePaise: rock.pricePaise * tickets,
+              status: 'confirmed',
+              bookedAt: '2026-12-13T09:00:00.000Z',
+              cancelledAt: null,
+              event: {
+                id: rock.id,
+                code: rock.code,
+                name: rock.name,
+                venue: rock.venue,
+                startsAt: rock.startsAt,
+              },
+              cancellable: true,
+            },
+            seatsAvailable: rock.seatsAvailable - tickets,
+          },
+          { status: 201 },
+        );
+      }),
+    );
+  }
+
+  it('books from a card, then closes the dialog, updates the seats and shows a toast', async () => {
+    mockEvents(() => [rock, jazz]);
+    mockBooking();
+    renderDashboard();
+
+    const bookButton = within(await card('Rock Night')).getByRole('button', { name: 'Book' });
+    await userEvent.click(bookButton);
+    const dialog = screen.getByRole('dialog', { name: 'Book Rock Night' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Increase tickets' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm booking' }));
+
+    const notifications = screen.getByRole('status', { name: 'Notifications' });
+    expect(
+      await within(notifications).findByText('Booked 2 tickets for Rock Night.'),
+    ).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await card('Rock Night')).toHaveTextContent('98 seats left');
+    expect(await card('Jazz by the Bay')).toHaveTextContent('100 seats left');
+    expect(bookButton).toHaveFocus();
+  });
+
+  it('closes the dialog without booking on Escape and returns focus to the Book button', async () => {
+    mockEvents(() => [rock]);
+    renderDashboard();
+
+    const bookButton = within(await card('Rock Night')).getByRole('button', { name: 'Book' });
+    await userEvent.click(bookButton);
+    expect(screen.getByRole('dialog', { name: 'Book Rock Night' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(bookButton).toHaveFocus();
+    expect(await card('Rock Night')).toHaveTextContent('100 seats left');
+  });
+});
