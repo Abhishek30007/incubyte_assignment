@@ -9,13 +9,21 @@ interface DialogProps {
   children: ReactNode;
 }
 
-/** A modal dialog that traps Tab focus, closes on Escape and restores focus when it closes. */
+/**
+ * A modal dialog that focuses its `[data-autofocus]` element (or first focusable one), traps Tab
+ * focus, closes on Escape and returns focus to the element that opened it.
+ */
 export function Dialog({ title, onClose, children }: DialogProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const opener = document.activeElement;
+    const panel = panelRef.current;
+    const initial =
+      panel?.querySelector<HTMLElement>('[data-autofocus]') ??
+      panel?.querySelector<HTMLElement>(FOCUSABLE);
+    initial?.focus();
     return () => {
       if (opener instanceof HTMLElement) opener.focus();
     };

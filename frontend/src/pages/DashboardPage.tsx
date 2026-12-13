@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { BookingDialog } from '../components/BookingDialog';
 import { EventCard } from '../components/EventCard';
 import { EventGridSkeleton } from '../components/EventGridSkeleton';
 import { SearchFilters } from '../components/SearchFilters';
+import { Toast } from '../components/Toast';
 import { useEvents } from '../hooks/useEvents';
 import {
   filtersFromParams,
@@ -10,14 +12,26 @@ import {
   hasActiveFilters,
   toApiQuery,
 } from '../lib/searchFilters';
+import type { BookingResult, EventDto } from '../types';
+
+const bookedMessage = ({ booking }: BookingResult) =>
+  `Booked ${booking.tickets} ${booking.tickets === 1 ? 'ticket' : 'tickets'} for ${booking.event.name}.`;
 
 export function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = filtersFromParams(searchParams);
   const filtering = hasActiveFilters(filters);
-  const { loading, events, error, reload } = useEvents(toApiQuery(filters));
+  const { loading, events, error, reload, updateSeats } = useEvents(toApiQuery(filters));
   // Captured once per visit; the server still rejects bookings for events that start meanwhile.
   const [now] = useState(Date.now);
+  const [bookingEvent, setBookingEvent] = useState<EventDto | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  function handleBooked(result: BookingResult) {
+    updateSeats(result.booking.eventId, result.seatsAvailable);
+    setBookingEvent(null);
+    setToast(bookedMessage(result));
+  }
 
   return (
     <section className="space-y-6">
@@ -51,11 +65,19 @@ export function DashboardPage() {
         <ul aria-label="Events" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
             <li key={event.id} className="flex">
-              <EventCard event={event} now={now} onBook={() => {}} />
+              <EventCard event={event} now={now} onBook={() => setBookingEvent(event)} />
             </li>
           ))}
         </ul>
       )}
+      {bookingEvent && (
+        <BookingDialog
+          event={bookingEvent}
+          onClose={() => setBookingEvent(null)}
+          onBooked={handleBooked}
+        />
+      )}
+      <Toast message={toast} onDismiss={() => setToast(null)} />
     </section>
   );
 }

@@ -81,7 +81,7 @@ export function BookingDialog({ event, onClose, onBooked }: BookingDialogProps) 
               inputMode="numeric"
               min={1}
               max={maxTickets}
-              autoFocus
+              data-autofocus
               value={ticketsText}
               onChange={(e) => changeTickets(e.target.value)}
               aria-invalid={quantityError ? true : undefined}

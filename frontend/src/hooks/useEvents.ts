@@ -15,6 +15,8 @@ export interface EventsState {
   events: EventDto[];
   error: string | null;
   reload(): void;
+  /** Applies a seat count returned by the API (e.g. after booking) to the loaded event. */
+  updateSeats(eventId: string, seatsAvailable: number): void;
 }
 
 /** Loads events for an API query; loading is derived from whether the latest result matches. */
@@ -38,11 +40,25 @@ export function useEvents(query: Record<string, string>): EventsState {
   }, [api, key, queryKey]);
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
+  const updateSeats = useCallback(
+    (eventId: string, seatsAvailable: number) =>
+      setResult(
+        (current) =>
+          current && {
+            ...current,
+            events: current.events.map((event) =>
+              event.id === eventId ? { ...event, seatsAvailable } : event,
+            ),
+          },
+      ),
+    [],
+  );
   const loaded = result?.key === key ? result : null;
   return {
     loading: !loaded,
     events: loaded?.events ?? [],
     error: loaded?.error ?? null,
     reload,
+    updateSeats,
   };
 }
