@@ -242,6 +242,8 @@ frontend/src/
 | Component (frontend) | Vitest + RTL + jsdom, `msw` for API mocking | Pages and components, guard behaviour, form validation, disabled states. |
 | E2E | Playwright | Full stack: docker Postgres (e2e DB), API, Vite preview. Journeys: register → book → cancel; admin create/edit/add-seats/delete; sold-out disabled button. Events created via API relative to real time. |
 
+**Running e2e:** `docker compose up -d`, then `cd e2e && npm ci && npx playwright install chromium && npm test`. Global setup migrates and truncates `tickets_e2e` and seeds the admin; Playwright starts the API on :4100 (random per-run `JWT_SECRET`) and `vite preview` of a production build on :4173, so a running dev stack (:4000/:5173) is untouched. One worker, because specs share the database. Specs: `auth`, `booking`, `admin`, `a11y` (axe, WCAG 2.1 A/AA) and `responsive` (1/2/3 columns at 360/768/1280 px).
+
 **Test DB creation:** `docker-compose.yml` runs `postgres:16` with an init script (`docker/initdb/01-create-dbs.sql`) creating `tickets_dev`, `tickets_test` and `tickets_e2e`. Jest `globalSetup` runs `node-pg-migrate up` against `DATABASE_URL_TEST`; Jest runs with `--runInBand` (single worker) so truncation doesn't race. Coverage threshold configured in `jest.config.ts` (lines ≥ 90 %).
 
 ## 9. Deployment sketch (optional, last milestone)

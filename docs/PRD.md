@@ -354,7 +354,7 @@ Pages & routes:
 | FE-5 | `frontend/src/components/__tests__/BookingDialog.test.tsx`, `EventCard.test.tsx`, `Toast.test.tsx`, `frontend/src/pages/__tests__/DashboardPage.test.tsx` |
 | FE-6 | `frontend/src/pages/__tests__/MyBookingsPage.test.tsx`, `frontend/src/components/__tests__/ConfirmDialog.test.tsx` |
 | FE-7 | `frontend/src/pages/__tests__/AdminEventFormPage.test.tsx`, `frontend/src/lib/__tests__/eventForm.test.ts`, `frontend/src/components/__tests__/ConfirmDialog.test.tsx`, `EventCard.test.tsx`, `frontend/src/pages/__tests__/DashboardPage.test.tsx` |
-| FE-8/9, end-to-end journeys | `e2e/tests/auth.spec.ts`, `e2e/tests/booking.spec.ts`, `e2e/tests/admin.spec.ts`, `e2e/tests/a11y.spec.ts` |
+| FE-8/9, end-to-end journeys | `e2e/tests/auth.spec.ts`, `e2e/tests/booking.spec.ts`, `e2e/tests/admin.spec.ts`, `e2e/tests/a11y.spec.ts`, `e2e/tests/responsive.spec.ts`; FE-9 also `frontend/src/__tests__/App.test.tsx` (skip link, page titles) |
 
 ---
 
