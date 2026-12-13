@@ -132,7 +132,7 @@ Then open **http://localhost:8080** and log in with the admin account.
 
 The live demo runs on Vercel as two projects built from this repo, with a free Neon Postgres database:
 
-- **API** (`backend/`, project `incubyte-tickets-api`): Vercel runs the Express app from `backend/index.ts` as a Function. The build command is `npm run migrate up && npm run seed:admin`, so every deploy applies pending migrations and upserts the admin. Env vars: `DATABASE_URL` (from the Neon integration), `JWT_SECRET`, `JWT_EXPIRES_IN`, `BCRYPT_COST`, `CORS_ORIGIN` (the frontend URL), `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+- **API** (`backend/`, project `incubyte-tickets-api`): Vercel runs the Express app from `backend/api/index.ts` as a Function, and `backend/vercel.json` routes every path to it. The build command is `npm run migrate up && npm run seed:admin`, so every deploy applies pending migrations and upserts the admin. Env vars: `DATABASE_URL` (from the Neon integration), `JWT_SECRET`, `JWT_EXPIRES_IN`, `BCRYPT_COST`, `CORS_ORIGIN` (the frontend URL), `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
 - **Frontend** (`frontend/`, project `incubyte-tickets`): Vite static build with `VITE_API_URL` set to the API URL. `frontend/vercel.json` rewrites every path to `index.html` so deep links survive a refresh.
 
 Pushes to `main` deploy both projects.
