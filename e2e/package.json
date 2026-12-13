@@ -8,7 +8,8 @@
     "test:ui": "playwright test --ui",
     "report": "playwright show-report",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --config ../.prettierrc.json --write \"*.ts\" \"tests/**/*.ts\""
+    "format": "prettier --config ../.prettierrc.json --write \"*.ts\" \"tests/**/*.ts\" \"screenshots/**/*.ts\"",
+    "screenshots": "playwright test -c screenshots.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
