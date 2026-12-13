@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { BookingDialog } from '../components/BookingDialog';
+import { LoadError } from '../components/LoadError';
 import { EventCard } from '../components/EventCard';
 import { EventGridSkeleton } from '../components/EventGridSkeleton';
 import { SearchFilters } from '../components/SearchFilters';
@@ -46,17 +47,7 @@ export function DashboardPage() {
       {loading ? (
         <EventGridSkeleton />
       ) : error ? (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
-          <p className="font-medium text-red-800">Couldn't load events.</p>
-          <p className="mt-1 text-sm text-red-700">{error}</p>
-          <button
-            type="button"
-            onClick={reload}
-            className="mt-4 rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
-          >
-            Try again
-          </button>
-        </div>
+        <LoadError title="Couldn't load events." message={error} onRetry={reload} />
       ) : events.length === 0 ? (
         <p className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-600">
           {filtering ? 'No events match your filters.' : 'No upcoming events right now.'}

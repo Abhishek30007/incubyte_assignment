@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { BookingRow } from '../components/BookingRow';
+import { LoadError } from '../components/LoadError';
 import { useMyBookings } from '../hooks/useMyBookings';
 
 export function MyBookingsPage() {
@@ -19,17 +20,7 @@ export function MyBookingsPage() {
           ))}
         </div>
       ) : error ? (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
-          <p className="font-medium text-red-800">Couldn't load your bookings.</p>
-          <p className="mt-1 text-sm text-red-700">{error}</p>
-          <button
-            type="button"
-            onClick={reload}
-            className="mt-4 rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
-          >
-            Try again
-          </button>
-        </div>
+        <LoadError title="Couldn't load your bookings." message={error} onRetry={reload} />
       ) : bookings.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <p className="text-slate-600">You haven't booked any events yet.</p>
