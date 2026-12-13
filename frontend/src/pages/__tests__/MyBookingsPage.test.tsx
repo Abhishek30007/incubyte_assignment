@@ -150,3 +150,83 @@ describe('MyBookingsPage (FE-6)', () => {
     expect(await bookingCard('Rock Night')).toBeInTheDocument();
   });
 });
+
+describe('MyBookingsPage cancellation (FE-6)', () => {
+  const confirmDialog = () => screen.getByRole('alertdialog', { name: 'Cancel booking?' });
+
+  async function openCancel() {
+    const card = await bookingCard('Rock Night');
+    await userEvent.click(within(card).getByRole('button', { name: 'Cancel booking' }));
+    return card;
+  }
+
+  it('asks for confirmation, cancels, marks the booking cancelled and shows a toast', async () => {
+    mockMyBookings(() => [rock, jazz]);
+    let sentAuth: string | null = null;
+    server.use(
+      http.post(`${API}/api/bookings/b-1/cancel`, ({ request }) => {
+        sentAuth = request.headers.get('Authorization');
+        return HttpResponse.json({
+          booking: {
+            ...rock,
+            status: 'cancelled',
+            cancelledAt: '2026-12-13T10:00:00.000Z',
+            cancellable: false,
+          },
+          seatsAvailable: 100,
+        });
+      }),
+    );
+    renderPage();
+
+    const card = await openCancel();
+    expect(confirmDialog()).toHaveAccessibleDescription(
+      'Your 2 tickets for Rock Night will be released.',
+    );
+    await userEvent.click(within(confirmDialog()).getByRole('button', { name: 'Cancel booking' }));
+
+    const notifications = screen.getByRole('status', { name: 'Notifications' });
+    expect(
+      await within(notifications).findByText('Booking for Rock Night cancelled.'),
+    ).toBeVisible();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(within(card).getByText('Cancelled')).toBeInTheDocument();
+    expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+    expect(sentAuth).toBe('Bearer user-jwt');
+  });
+
+  it('keeps the booking when the user changes their mind', async () => {
+    mockMyBookings(() => [rock]);
+    const cancelRequests = vi.fn();
+    server.use(http.post(`${API}/api/bookings/b-1/cancel`, cancelRequests));
+    renderPage();
+
+    const card = await openCancel();
+    await userEvent.click(within(confirmDialog()).getByRole('button', { name: 'Keep booking' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(within(card).getByText('Confirmed')).toBeInTheDocument();
+    expect(cancelRequests).not.toHaveBeenCalled();
+  });
+
+  it('shows an API error in the confirmation and leaves the booking unchanged', async () => {
+    mockMyBookings(() => [rock]);
+    server.use(
+      http.post(`${API}/api/bookings/b-1/cancel`, () =>
+        HttpResponse.json(
+          { error: { code: 'EVENT_STARTED', message: 'This event has already started' } },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderPage();
+
+    const card = await openCancel();
+    await userEvent.click(within(confirmDialog()).getByRole('button', { name: 'Cancel booking' }));
+
+    expect(await within(confirmDialog()).findByRole('alert')).toHaveTextContent(
+      'This event has already started',
+    );
+    expect(within(card).getByText('Confirmed')).toBeInTheDocument();
+  });
+});
