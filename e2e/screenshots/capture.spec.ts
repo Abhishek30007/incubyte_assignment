@@ -109,6 +109,8 @@ test('events with filters', async ({ page }) => {
   await logIn(page, priya);
   await page.getByLabel('Max price (₹)').fill('2000');
   await page.getByRole('button', { name: 'Search' }).click();
+  // Wait for the filtered list itself: Jazz was already visible before the search.
+  await expect(page.getByRole('article', { name: 'Bengaluru Tech Summit' })).toHaveCount(0);
   await expect(page.getByRole('article', { name: 'Monsoon Jazz Nights' })).toBeVisible();
   await shoot(page, 'events', true);
 });
