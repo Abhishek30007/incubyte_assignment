@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { bookViaApi, createEvent, logIn, registerUser, userToken } from './support';
+import { bookViaApi, createEvent, logIn, registerUser, unique, userToken } from './support';
 
 test('a user books tickets, sees them in My bookings and cancels', async ({ page }) => {
   const event = await createEvent({ seatsAvailable: 5, pricePaise: 150000 });
@@ -87,4 +87,35 @@ test('search filters the events and is kept in the URL', async ({ page }) => {
   await page.reload();
   await expect(page.getByLabel('Name')).toHaveValue(event.name);
   await expect(page.getByRole('article', { name: event.name })).toBeVisible();
+});
+
+test('venue and price filters combine, and Clear filters brings every event back', async ({
+  page,
+}) => {
+  const run = unique();
+  const riverside = `Riverside Hall ${run}`;
+  const cheap = await createEvent({ venue: riverside, pricePaise: 50000 });
+  const pricey = await createEvent({ venue: riverside, pricePaise: 300000 });
+  const elsewhere = await createEvent({ venue: `Hilltop Arena ${run}`, pricePaise: 50000 });
+  await logIn(page, await registerUser());
+  const events = page.getByRole('list', { name: 'Events' }).getByRole('article');
+
+  await page.getByLabel('Venue').fill(riverside.toLowerCase());
+  await page.getByLabel('Max price (₹)').fill('1000');
+  await page.getByRole('button', { name: 'Search' }).click();
+
+  await expect(events).toHaveCount(1);
+  await expect(page.getByRole('article', { name: cheap.name })).toBeVisible();
+
+  await page.getByLabel('Min price (₹)').fill('600');
+  await page.getByRole('button', { name: 'Search' }).click();
+  await expect(page.getByText('No events match your filters.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByLabel('Venue')).toHaveValue('');
+  for (const event of [cheap, pricey, elsewhere]) {
+    await expect(page.getByRole('article', { name: event.name })).toBeVisible();
+  }
 });

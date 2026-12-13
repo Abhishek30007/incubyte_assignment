@@ -31,7 +31,12 @@ export interface CreatedEvent {
 
 /** Creates an upcoming event through the API (relative to the real clock). */
 export async function createEvent(
-  overrides: Partial<{ name: string; seatsAvailable: number; pricePaise: number }> = {},
+  overrides: Partial<{
+    name: string;
+    venue: string;
+    seatsAvailable: number;
+    pricePaise: number;
+  }> = {},
 ): Promise<CreatedEvent> {
   const suffix = unique();
   return api<CreatedEvent>('/api/events', {
@@ -40,7 +45,7 @@ export async function createEvent(
     body: JSON.stringify({
       code: `E2E-${suffix}`,
       name: overrides.name ?? `E2E Show ${suffix}`,
-      venue: 'NSCI Dome, Mumbai',
+      venue: overrides.venue ?? 'NSCI Dome, Mumbai',
       category: 'concert',
       startsAt: new Date(Date.now() + 7 * DAY_MS).toISOString(),
       pricePaise: overrides.pricePaise ?? 150000,
