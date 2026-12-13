@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { EventCard } from '../EventCard';
 import type { EventDto } from '../../types';
 
@@ -15,8 +16,12 @@ const rockNight: EventDto = {
   updatedAt: '2026-12-01T09:00:00.000Z',
 };
 
-const renderCard = (overrides: Partial<EventDto> = {}) =>
-  render(<EventCard event={{ ...rockNight, ...overrides }} />);
+const BEFORE_START = Date.parse('2027-01-10T14:29:59.999Z');
+
+const renderCard = (
+  overrides: Partial<EventDto> = {},
+  { now = BEFORE_START, onBook = vi.fn() }: { now?: number; onBook?: () => void } = {},
+) => render(<EventCard event={{ ...rockNight, ...overrides }} now={now} onBook={onBook} />);
 
 const card = () => screen.getByRole('article', { name: 'Rock Night' });
 
@@ -63,5 +68,32 @@ describe('EventCard (FE-3)', () => {
 
     expect(within(card()).queryByText('Few left')).not.toBeInTheDocument();
     expect(within(card()).queryByText('Sold out')).not.toBeInTheDocument();
+  });
+});
+
+describe('EventCard Book button (FE-5)', () => {
+  it('offers an enabled Book button that reports the click', async () => {
+    const onBook = vi.fn();
+    renderCard({}, { onBook });
+
+    await userEvent.click(within(card()).getByRole('button', { name: 'Book' }));
+
+    expect(onBook).toHaveBeenCalledOnce();
+  });
+
+  it('disables booking with an explanation when sold out', () => {
+    renderCard({ seatsAvailable: 0 });
+
+    expect(within(card()).getByRole('button', { name: 'No seats left' })).toBeDisabled();
+    expect(within(card()).queryByRole('button', { name: 'Book' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['exactly at the start time', Date.parse('2027-01-10T14:30:00.000Z')],
+    ['after the start time', Date.parse('2027-01-10T15:00:00.000Z')],
+  ])('disables booking with an explanation %s', (_, now) => {
+    renderCard({}, { now });
+
+    expect(within(card()).getByRole('button', { name: 'Booking closed' })).toBeDisabled();
   });
 });
