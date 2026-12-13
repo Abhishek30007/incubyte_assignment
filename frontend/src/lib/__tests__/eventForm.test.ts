@@ -76,6 +76,12 @@ describe('event form (FE-7)', () => {
     expect(errorsFor({ startsAt }).startsAt).toBe('Start must be in the future');
   });
 
+  it('rejects a malformed start', () => {
+    expect(errorsFor({ startsAt: '2027-13-45T99:99' }).startsAt).toBe(
+      'Enter a valid date and time',
+    );
+  });
+
   it('accepts a start one minute from now', () => {
     expect(errorsFor({ startsAt: '2027-01-01T12:01' })).toEqual({});
   });

@@ -12,3 +12,7 @@ export function rupeesToPaise(input: string): number | null {
   if (!RUPEE_AMOUNT.test(trimmed)) return null;
   return Math.round(Number(trimmed) * 100);
 }
+
+/** Paise as a plain rupee amount for an input (150000 -> "1500", 150050 -> "1500.50"). */
+export const paiseToRupeesInput = (paise: number): string =>
+  paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2);
