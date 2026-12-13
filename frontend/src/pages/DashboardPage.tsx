@@ -6,6 +6,7 @@ import { EventCard } from '../components/EventCard';
 import { EventGridSkeleton } from '../components/EventGridSkeleton';
 import { SearchFilters } from '../components/SearchFilters';
 import { Toast } from '../components/Toast';
+import { useAuth } from '../auth/AuthContext';
 import { useEvents } from '../hooks/useEvents';
 import { ticketsLabel } from '../lib/labels';
 import {
@@ -37,6 +38,7 @@ export function DashboardPage() {
   // Captured once per visit; the server still rejects bookings for events that start meanwhile.
   const [now] = useState(Date.now);
   const [bookingEvent, setBookingEvent] = useState<EventDto | null>(null);
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [toast, setToast] = useState<string | null>(() => toastFrom(location.state));
@@ -76,7 +78,12 @@ export function DashboardPage() {
         <ul aria-label="Events" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
             <li key={event.id} className="flex">
-              <EventCard event={event} now={now} onBook={() => setBookingEvent(event)} />
+              <EventCard
+                event={event}
+                now={now}
+                onBook={() => setBookingEvent(event)}
+                canEdit={user?.role === 'admin'}
+              />
             </li>
           ))}
         </ul>

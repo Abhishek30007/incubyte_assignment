@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Link } from 'react-router';
 import { categoryLabel } from '../lib/labels';
 import { formatPrice } from '../lib/money';
 import { formatEventDate, isStarted } from '../lib/time';
@@ -14,9 +15,11 @@ interface EventCardProps {
   /** Current time in ms, used to close booking once the event has started. */
   now: number;
   onBook(): void;
+  /** Admins get a link to the edit page. */
+  canEdit?: boolean;
 }
 
-export function EventCard({ event, now, onBook }: EventCardProps) {
+export function EventCard({ event, now, onBook, canEdit = false }: EventCardProps) {
   const headingId = useId();
   const soldOut = event.seatsAvailable === 0;
   const fewLeft = !soldOut && event.seatsAvailable <= FEW_SEATS;
@@ -49,14 +52,25 @@ export function EventCard({ event, now, onBook }: EventCardProps) {
           {seatsLabel(event.seatsAvailable)}
         </span>
       </div>
-      <button
-        type="button"
-        onClick={onBook}
-        disabled={soldOut || started}
-        className="mt-4 rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
-      >
-        {bookLabel}
-      </button>
+      <div className="mt-4 flex gap-2">
+        <button
+          type="button"
+          onClick={onBook}
+          disabled={soldOut || started}
+          className="flex-1 rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
+        >
+          {bookLabel}
+        </button>
+        {canEdit && (
+          <Link
+            to={`/admin/events/${event.id}/edit`}
+            aria-label={`Edit ${event.name}`}
+            className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            Edit
+          </Link>
+        )}
+      </div>
     </article>
   );
 }
