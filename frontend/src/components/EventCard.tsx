@@ -48,9 +48,9 @@ export function EventCard({ event, now, onBook, canEdit = false }: EventCardProp
         <span className="text-xl font-semibold text-slate-900">
           {formatPrice(event.pricePaise)}
         </span>
-        <span className={`text-sm ${soldOut ? 'text-red-700' : 'text-slate-600'}`}>
-          {seatsLabel(event.seatsAvailable)}
-        </span>
+        {!soldOut && (
+          <span className="text-sm text-slate-600">{seatsLabel(event.seatsAvailable)}</span>
+        )}
       </div>
       <div className="mt-4 flex gap-2">
         <button

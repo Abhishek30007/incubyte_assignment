@@ -63,11 +63,12 @@ describe('EventCard (FE-3)', () => {
     expect(card()).toHaveTextContent('Free');
   });
 
-  it('shows a Sold out badge when no seats are left', () => {
+  it('shows a Sold out badge instead of a seat count when no seats are left', () => {
     renderCard({ seatsAvailable: 0 });
 
     expect(within(card()).getByText('Sold out')).toBeInTheDocument();
     expect(within(card()).queryByText('Few left')).not.toBeInTheDocument();
+    expect(card()).not.toHaveTextContent('0 seats left');
   });
 
   it.each([
