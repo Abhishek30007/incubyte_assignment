@@ -11,7 +11,7 @@ test('a user books tickets, sees them in My bookings and cancels', async ({ page
 
   const dialog = page.getByRole('dialog', { name: `Book ${event.name}` });
   await dialog.getByRole('button', { name: 'Increase tickets' }).click();
-  await expect(dialog.getByRole('status', { name: 'Total' })).toHaveText('₹3,000.00');
+  await expect(dialog.getByRole('status', { name: 'Total' })).toHaveText('₹3,000');
   await dialog.getByRole('button', { name: 'Confirm booking' }).click();
 
   await expect(page.getByRole('status', { name: 'Notifications' })).toContainText(
@@ -27,7 +27,7 @@ test('a user books tickets, sees them in My bookings and cancels', async ({ page
   const booking = page.getByRole('article', { name: event.name });
   await expect(booking).toContainText('Confirmed');
   await expect(booking).toContainText('2 tickets');
-  await expect(booking).toContainText('₹3,000.00');
+  await expect(booking).toContainText('₹3,000');
 
   await booking.getByRole('button', { name: 'Cancel booking' }).click();
   const confirm = page.getByRole('alertdialog', { name: 'Cancel booking?' });

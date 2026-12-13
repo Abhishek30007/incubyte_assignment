@@ -50,7 +50,7 @@ describe('EventCard (FE-3)', () => {
     expect(card()).toHaveTextContent('ROCK-2027');
     expect(card()).toHaveTextContent('Concert');
     expect(card()).toHaveTextContent('NSCI Dome, Mumbai');
-    expect(card()).toHaveTextContent('₹1,500.00');
+    expect(card()).toHaveTextContent('₹1,500');
     expect(card()).toHaveTextContent('200 seats left');
     const time = within(card()).getByText('Sun, 10 Jan, 2027, 8:00 pm');
     expect(time.tagName).toBe('TIME');

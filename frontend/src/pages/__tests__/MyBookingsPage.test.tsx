@@ -96,13 +96,13 @@ describe('MyBookingsPage (FE-6)', () => {
     const eventTime = within(card).getByText('Sun, 10 Jan, 2027, 8:00 pm');
     expect(eventTime).toHaveAttribute('datetime', '2027-01-10T14:30:00.000Z');
     expect(card).toHaveTextContent('2 tickets');
-    expect(card).toHaveTextContent('₹3,000.00');
+    expect(card).toHaveTextContent('₹3,000');
     expect(card).toHaveTextContent('Booked Sun, 13 Dec, 2026, 2:30 pm');
     expect(within(card).getByText('Confirmed')).toBeInTheDocument();
 
     const cancelled = await bookingCard('Jazz by the Bay');
     expect(cancelled).toHaveTextContent('1 ticket');
-    expect(cancelled).toHaveTextContent('₹800.00');
+    expect(cancelled).toHaveTextContent('₹800');
     expect(within(cancelled).getByText('Cancelled')).toBeInTheDocument();
   });
 

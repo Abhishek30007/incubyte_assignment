@@ -28,7 +28,7 @@ test('an admin creates, edits, adds seats to and deletes an event', async ({ pag
   await expect(notifications).toContainText(`Event ${name} created.`);
   const card = page.getByRole('article', { name });
   await expect(card).toContainText(`GIG-${suffix}`);
-  await expect(card).toContainText('₹499.00');
+  await expect(card).toContainText('₹499');
 
   await card.getByRole('link', { name: `Edit ${name}` }).click();
   await expect(page.getByLabel('Code')).toHaveValue(`GIG-${suffix}`);

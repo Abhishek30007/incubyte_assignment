@@ -121,7 +121,7 @@ test('booking dialog', async ({ page }) => {
     .click();
   const dialog = page.getByRole('dialog', { name: 'Book Hamlet, Reimagined' });
   await dialog.getByRole('button', { name: 'Increase tickets' }).click();
-  await expect(dialog.getByRole('status', { name: 'Total' })).toHaveText('₹3,000.00');
+  await expect(dialog.getByRole('status', { name: 'Total' })).toHaveText('₹3,000');
   await shoot(page, 'book');
 });
 

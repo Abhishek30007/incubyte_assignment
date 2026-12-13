@@ -59,10 +59,10 @@ describe('BookingDialog (FE-5)', () => {
 
     expect(dialog()).toHaveAttribute('aria-modal', 'true');
     expect(dialog()).toHaveTextContent('NSCI Dome, Mumbai');
-    expect(dialog()).toHaveTextContent('₹1,500.00 per ticket');
+    expect(dialog()).toHaveTextContent('₹1,500 per ticket');
     expect(ticketsInput()).toHaveValue(1);
     expect(ticketsInput()).toHaveFocus();
-    expect(total()).toHaveTextContent('₹1,500.00');
+    expect(total()).toHaveTextContent('₹1,500');
   });
 
   it('steps the quantity between 1 and the seats available and updates the total live', async () => {
@@ -72,7 +72,7 @@ describe('BookingDialog (FE-5)', () => {
     await userEvent.click(button('Increase tickets'));
 
     expect(ticketsInput()).toHaveValue(2);
-    expect(total()).toHaveTextContent('₹3,000.00');
+    expect(total()).toHaveTextContent('₹3,000');
     expect(button('Increase tickets')).toBeDisabled();
     expect(button('Decrease tickets')).toBeEnabled();
   });
@@ -83,7 +83,7 @@ describe('BookingDialog (FE-5)', () => {
     await userEvent.clear(ticketsInput());
     await userEvent.type(ticketsInput(), '4');
 
-    expect(total()).toHaveTextContent('₹6,000.00');
+    expect(total()).toHaveTextContent('₹6,000');
   });
 
   it('shows Free as the total for a free event', () => {

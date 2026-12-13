@@ -1,8 +1,18 @@
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+const wholeRupees = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0,
+});
 
-/** Formats integer paise as ₹ (e.g. 123450 -> "₹1,234.50"); 0 is shown as "Free". */
-export const formatPrice = (paise: number): string =>
-  paise === 0 ? 'Free' : rupees.format(paise / 100);
+/**
+ * Formats integer paise as ₹: "₹1,234.50", or "₹1,500" when there are no paise.
+ * 0 is shown as "Free".
+ */
+export function formatPrice(paise: number): string {
+  if (paise === 0) return 'Free';
+  return (paise % 100 === 0 ? wholeRupees : rupees).format(paise / 100);
+}
 
 const RUPEE_AMOUNT = /^\d+(\.\d{1,2})?$/;
 
