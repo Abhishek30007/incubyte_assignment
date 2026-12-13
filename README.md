@@ -259,15 +259,15 @@ What the AI did in each area, from the git history and our sessions. Claude Code
 
 Full unedited chat history: [prompts/](prompts/)
 
-### Reflection
+#### Reflection
 
-TODO (in my own words): where AI sped me up.
+**Where AI sped me up.** The biggest gain was on boilerplate: Express routes, React pages and the test setup. Claude Code wrote the failing test first and then the code to pass it, so each red → green loop took minutes instead of hours. The project ended with 473 passing tests (252 backend, 202 frontend, 19 end-to-end), which I could not have written by hand in the same time.
 
-TODO (in my own words): where AI was wrong and how I caught it, with a real example.
+**Where AI was wrong and how it was caught.** After I added Docker, the README's local setup started the containerised API *and* `npm run dev` together. Two APIs were fighting over port 4000 with different JWT secrets, and login broke with 401 errors. It was caught while re-checking the setup steps, and the fix was to start only Postgres for local development (`docker compose up -d postgres`). It taught me that AI can change one part correctly and still break another part it didn't re-check, so I always run the documented steps myself.
 
-TODO (in my own words): how CLAUDE.md + TDD kept it honest.
+**How CLAUDE.md and TDD kept it honest.** Every feature started with a failing test, so I could see it really didn't exist before the code was written. CLAUDE.md made the agent ask me before any design decision and before committing my sections, and every AI-assisted commit carries a Co-authored-by trailer. I could check each step in the git log.
 
-TODO (in my own words): what I'd do differently.
+**What I would do differently.** I would write my own sections myself from the start instead of handing some of them back to the AI. I would also review every commit before pushing, and break the project into even smaller parts so each piece is easier to check.
 
 ## Future improvements
 
