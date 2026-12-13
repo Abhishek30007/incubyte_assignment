@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import App from '../App';
+import { http, HttpResponse } from 'msw';
 import { renderWithProviders, userSession } from '../test/render';
+import { API, server } from '../test/server';
 
 describe('App shell', () => {
   it('renders the brand and main navigation in a banner, and a main region', () => {
@@ -18,6 +20,19 @@ describe('App shell', () => {
     const main = screen.getByRole('main');
     expect(within(main).getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     expect(within(main).getByRole('link', { name: 'Back to events' })).toHaveAttribute('href', '/');
+  });
+
+  it('serves My bookings at /bookings for a logged-in user', () => {
+    server.use(http.get(`${API}/api/bookings/me`, () => HttpResponse.json({ bookings: [] })));
+    renderWithProviders(<App />, { session: userSession, route: '/bookings' });
+
+    expect(screen.getByRole('heading', { name: 'My bookings' })).toBeInTheDocument();
+  });
+
+  it('sends a logged-out visitor from My bookings to the login page', () => {
+    renderWithProviders(<App />, { route: '/bookings' });
+
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
 
   it('sends a logged-out visitor from the dashboard to the login page', () => {
