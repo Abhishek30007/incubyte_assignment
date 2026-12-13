@@ -352,8 +352,8 @@ Pages & routes:
 | FE-2 | `frontend/src/routes/__tests__/guards.test.tsx`, `frontend/src/api/__tests__/client.test.ts` |
 | FE-3, FE-4 | `frontend/src/pages/__tests__/DashboardPage.test.tsx`, `frontend/src/components/__tests__/EventCard.test.tsx`, `SearchFilters.test.tsx` |
 | FE-5 | `frontend/src/components/__tests__/BookingDialog.test.tsx`, `EventCard.test.tsx`, `Toast.test.tsx`, `frontend/src/pages/__tests__/DashboardPage.test.tsx` |
-| FE-6 | `frontend/src/pages/__tests__/MyBookingsPage.test.tsx` |
-| FE-7 | `frontend/src/pages/__tests__/AdminEventFormPage.test.tsx` |
+| FE-6 | `frontend/src/pages/__tests__/MyBookingsPage.test.tsx`, `frontend/src/components/__tests__/ConfirmDialog.test.tsx` |
+| FE-7 | `frontend/src/pages/__tests__/AdminEventFormPage.test.tsx`, `frontend/src/lib/__tests__/eventForm.test.ts`, `frontend/src/components/__tests__/ConfirmDialog.test.tsx`, `EventCard.test.tsx`, `frontend/src/pages/__tests__/DashboardPage.test.tsx` |
 | FE-8/9, end-to-end journeys | `e2e/tests/auth.spec.ts`, `e2e/tests/booking.spec.ts`, `e2e/tests/admin.spec.ts`, `e2e/tests/a11y.spec.ts` |
 
 ---
