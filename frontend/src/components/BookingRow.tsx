@@ -26,7 +26,9 @@ export function BookingRow({ booking, onCancel, focusHeading = false }: BookingR
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center"
+      className={`flex flex-col gap-4 rounded-xl border border-slate-200 p-5 sm:flex-row sm:items-center ${
+        confirmed ? 'bg-white shadow-sm' : 'bg-slate-50'
+      }`}
     >
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -52,7 +54,11 @@ export function BookingRow({ booking, onCancel, focusHeading = false }: BookingR
       </div>
       <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
         <p className="text-right">
-          <span className="block text-lg font-semibold text-slate-900">
+          <span
+            className={`block text-lg font-semibold ${
+              confirmed ? 'text-slate-900' : 'text-slate-600 line-through'
+            }`}
+          >
             {formatPrice(booking.totalPricePaise)}
           </span>
           <span className="text-sm text-slate-600">{ticketsLabel(booking.tickets)}</span>
