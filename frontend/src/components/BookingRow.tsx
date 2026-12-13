@@ -1,10 +1,9 @@
 import { useId } from 'react';
+import { ticketsLabel } from '../lib/labels';
 import { formatPrice } from '../lib/money';
 import { formatEventDate } from '../lib/time';
 import type { BookingDto } from '../types';
 import { Badge } from './Badge';
-
-const ticketsLabel = (tickets: number) => `${tickets} ${tickets === 1 ? 'ticket' : 'tickets'}`;
 
 interface BookingRowProps {
   booking: BookingDto;

@@ -7,6 +7,7 @@ import { EventGridSkeleton } from '../components/EventGridSkeleton';
 import { SearchFilters } from '../components/SearchFilters';
 import { Toast } from '../components/Toast';
 import { useEvents } from '../hooks/useEvents';
+import { ticketsLabel } from '../lib/labels';
 import {
   filtersFromParams,
   filtersToParams,
@@ -16,7 +17,7 @@ import {
 import type { BookingResult, EventDto } from '../types';
 
 const bookedMessage = ({ booking }: BookingResult) =>
-  `Booked ${booking.tickets} ${booking.tickets === 1 ? 'ticket' : 'tickets'} for ${booking.event.name}.`;
+  `Booked ${ticketsLabel(booking.tickets)} for ${booking.event.name}.`;
 
 export function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();

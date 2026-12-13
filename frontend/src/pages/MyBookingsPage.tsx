@@ -1,10 +1,43 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { cancelBooking } from '../api/bookings';
+import { useAuth } from '../auth/AuthContext';
 import { BookingRow } from '../components/BookingRow';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { LoadError } from '../components/LoadError';
+import { Toast } from '../components/Toast';
 import { useMyBookings } from '../hooks/useMyBookings';
+import { messageFor } from '../lib/errors';
+import { ticketsLabel } from '../lib/labels';
+import type { BookingDto } from '../types';
 
 export function MyBookingsPage() {
-  const { loading, bookings, error, reload } = useMyBookings();
+  const { api } = useAuth();
+  const { loading, bookings, error, reload, replaceBooking } = useMyBookings();
+  const [cancelling, setCancelling] = useState<BookingDto | null>(null);
+  const [pending, setPending] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  function closeConfirm() {
+    setCancelling(null);
+    setCancelError(null);
+  }
+
+  async function confirmCancel(booking: BookingDto) {
+    setPending(true);
+    setCancelError(null);
+    try {
+      const result = await cancelBooking(api, booking.id);
+      replaceBooking(result.booking);
+      closeConfirm();
+      setToast(`Booking for ${booking.event.name} cancelled.`);
+    } catch (failure) {
+      setCancelError(messageFor(failure));
+    } finally {
+      setPending(false);
+    }
+  }
 
   return (
     <section className="space-y-6">
@@ -35,11 +68,25 @@ export function MyBookingsPage() {
         <ul aria-label="Bookings" className="space-y-4">
           {bookings.map((booking) => (
             <li key={booking.id}>
-              <BookingRow booking={booking} onCancel={() => {}} />
+              <BookingRow booking={booking} onCancel={() => setCancelling(booking)} />
             </li>
           ))}
         </ul>
       )}
+      {cancelling && (
+        <ConfirmDialog
+          title="Cancel booking?"
+          message={`Your ${ticketsLabel(cancelling.tickets)} for ${cancelling.event.name} will be released.`}
+          confirmLabel="Cancel booking"
+          pendingLabel="Cancelling…"
+          cancelLabel="Keep booking"
+          pending={pending}
+          error={cancelError}
+          onConfirm={() => void confirmCancel(cancelling)}
+          onCancel={closeConfirm}
+        />
+      )}
+      <Toast message={toast} onDismiss={() => setToast(null)} />
     </section>
   );
 }

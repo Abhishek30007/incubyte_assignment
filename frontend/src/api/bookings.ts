@@ -9,3 +9,6 @@ export async function fetchMyBookings(api: ApiClient): Promise<BookingDto[]> {
   const { bookings } = await api.get<{ bookings: BookingDto[] }>('/api/bookings/me');
   return bookings;
 }
+
+export const cancelBooking = (api: ApiClient, bookingId: string) =>
+  api.post<BookingResult>(`/api/bookings/${bookingId}/cancel`);

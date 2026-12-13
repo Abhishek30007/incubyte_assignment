@@ -15,6 +15,8 @@ export interface MyBookingsState {
   bookings: BookingDto[];
   error: string | null;
   reload(): void;
+  /** Swaps in an updated booking returned by the API (e.g. after cancelling). */
+  replaceBooking(booking: BookingDto): void;
 }
 
 /** Loads the caller's bookings; loading is derived from whether the latest attempt has answered. */
@@ -37,11 +39,25 @@ export function useMyBookings(): MyBookingsState {
   }, [api, attempt]);
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
+  const replaceBooking = useCallback(
+    (updated: BookingDto) =>
+      setResult(
+        (current) =>
+          current && {
+            ...current,
+            bookings: current.bookings.map((booking) =>
+              booking.id === updated.id ? updated : booking,
+            ),
+          },
+      ),
+    [],
+  );
   const loaded = result?.attempt === attempt ? result : null;
   return {
     loading: !loaded,
     bookings: loaded?.bookings ?? [],
     error: loaded?.error ?? null,
     reload,
+    replaceBooking,
   };
 }
