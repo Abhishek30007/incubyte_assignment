@@ -11,6 +11,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // user-event typing is slow on a busy machine; the 5 s default timed out under load.
+    testTimeout: 20_000,
     // Pin the zone so local date/time formatting is deterministic in tests.
     env: { TZ: 'Asia/Kolkata' },
     coverage: {
