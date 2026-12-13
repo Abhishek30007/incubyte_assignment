@@ -29,7 +29,7 @@ export function EventCard({ event, now, onBook, canEdit = false }: EventCardProp
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="flex w-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="brand">{categoryLabel(event.category)}</Badge>
