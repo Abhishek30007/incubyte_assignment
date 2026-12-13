@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { ticketsLabel } from '../lib/labels';
 import { formatPrice } from '../lib/money';
 import { formatEventDate } from '../lib/time';
@@ -8,10 +8,18 @@ import { Badge } from './Badge';
 interface BookingRowProps {
   booking: BookingDto;
   onCancel(): void;
+  /** Move focus to this booking (e.g. after its Cancel button disappears). */
+  focusHeading?: boolean;
 }
 
-export function BookingRow({ booking, onCancel }: BookingRowProps) {
+export function BookingRow({ booking, onCancel, focusHeading = false }: BookingRowProps) {
   const headingId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (focusHeading) headingRef.current?.focus();
+  }, [focusHeading]);
+
   const { event } = booking;
   const confirmed = booking.status === 'confirmed';
 
@@ -27,7 +35,12 @@ export function BookingRow({ booking, onCancel }: BookingRowProps) {
           </Badge>
           <span className="font-mono text-xs text-slate-500">{event.code}</span>
         </div>
-        <h2 id={headingId} className="mt-2 text-lg font-semibold text-slate-900">
+        <h2
+          id={headingId}
+          ref={headingRef}
+          tabIndex={-1}
+          className="mt-2 text-lg font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
           {event.name}
         </h2>
         <p className="mt-1 text-sm text-slate-600">

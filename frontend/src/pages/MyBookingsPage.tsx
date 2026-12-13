@@ -18,6 +18,7 @@ export function MyBookingsPage() {
   const [pending, setPending] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
 
   function closeConfirm() {
     setCancelling(null);
@@ -30,6 +31,7 @@ export function MyBookingsPage() {
     try {
       const result = await cancelBooking(api, booking.id);
       replaceBooking(result.booking);
+      setFocusedId(booking.id);
       closeConfirm();
       setToast(`Booking for ${booking.event.name} cancelled.`);
     } catch (failure) {
@@ -68,7 +70,11 @@ export function MyBookingsPage() {
         <ul aria-label="Bookings" className="space-y-4">
           {bookings.map((booking) => (
             <li key={booking.id}>
-              <BookingRow booking={booking} onCancel={() => setCancelling(booking)} />
+              <BookingRow
+                booking={booking}
+                onCancel={() => setCancelling(booking)}
+                focusHeading={booking.id === focusedId}
+              />
             </li>
           ))}
         </ul>
