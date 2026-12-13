@@ -73,7 +73,7 @@ Node.js 22 (developed and tested with 22.13), npm, Docker.
 ```bash
 git clone https://github.com/Abhishek30007/incubyte_assignment.git
 cd incubyte_assignment
-docker compose up -d        # postgres:16 on :5432 with tickets_dev, tickets_test and tickets_e2e
+docker compose up -d postgres   # only Postgres: postgres:16 on :5432 with tickets_dev, tickets_test and tickets_e2e
 ```
 
 ### 2. Backend
@@ -131,7 +131,7 @@ Then open **http://localhost:8080** and log in with the admin account.
 ## Running tests
 
 ```bash
-cd backend && npm test             # unit + integration, against tickets_test (needs `docker compose up -d`)
+cd backend && npm test             # unit + integration, against tickets_test (needs `docker compose up -d postgres`)
 cd backend && npm run test:coverage   # same, enforcing ≥ 90 % line coverage
 cd frontend && npm test            # Vitest + React Testing Library + MSW
 cd e2e && npm install && npx playwright install chromium && npm test
