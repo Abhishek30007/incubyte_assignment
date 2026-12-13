@@ -1,0 +1,9 @@
+{
+  "name": "incubyte-tickets",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Event Ticket Booking System: repo-level scripts (each app has its own package.json)",
+  "scripts": {
+    "test:report": "node scripts/test-report.mjs"
+  }
+}
