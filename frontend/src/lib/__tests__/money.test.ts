@@ -3,10 +3,17 @@ import { formatPrice, rupeesToPaise } from '../money';
 describe('formatPrice', () => {
   it.each([
     [123450, '₹1,234.50'],
-    [150000, '₹1,500.00'],
+    [150050, '₹1,500.50'],
     [5, '₹0.05'],
-    [100000000, '₹10,00,000.00'],
   ])('formats %i paise as %s', (paise, expected) => {
+    expect(formatPrice(paise)).toBe(expected);
+  });
+
+  it.each([
+    [150000, '₹1,500'],
+    [49900, '₹499'],
+    [100000000, '₹10,00,000'],
+  ])('drops the paise for a whole-rupee amount: %i paise as %s', (paise, expected) => {
     expect(formatPrice(paise)).toBe(expected);
   });
 
