@@ -252,3 +252,71 @@ describe('AdminEventFormPage — edit (FE-7)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('This event has already started');
   });
 });
+
+describe('AdminEventFormPage — add seats (FE-7)', () => {
+  const seatsSection = () => screen.getByRole('region', { name: 'Seats' });
+
+  async function renderEdit() {
+    mockEventList();
+    renderAt('/admin/events/e-1/edit');
+    await screen.findByRole('heading', { name: 'Edit event' });
+    return seatsSection();
+  }
+
+  it('shows the seats available and adds seats', async () => {
+    let sent: { auth: string | null; body: unknown } | undefined;
+    server.use(
+      http.post(`${API}/api/events/e-1/add-seats`, async ({ request }) => {
+        sent = { auth: request.headers.get('Authorization'), body: await request.json() };
+        return HttpResponse.json({ ...rockNight, seatsAvailable: 250 });
+      }),
+    );
+    const section = await renderEdit();
+
+    expect(section).toHaveTextContent('200 seats available');
+    await userEvent.type(within(section).getByLabelText('Seats to add'), '50');
+    await userEvent.click(within(section).getByRole('button', { name: 'Add seats' }));
+
+    const notifications = screen.getByRole('status', { name: 'Notifications' });
+    expect(await within(notifications).findByText('Added 50 seats.')).toBeVisible();
+    expect(section).toHaveTextContent('250 seats available');
+    expect(within(section).getByLabelText('Seats to add')).toHaveValue('');
+    expect(sent).toEqual({ auth: 'Bearer admin-jwt', body: { seats: 50 } });
+  });
+
+  it.each(['', '0', '2.5', '100001'])(
+    'rejects "%s" seats on the field without calling the API',
+    async (typed) => {
+      const requests = vi.fn();
+      server.use(http.post(`${API}/api/events/e-1/add-seats`, requests));
+      const section = await renderEdit();
+
+      if (typed) await userEvent.type(within(section).getByLabelText('Seats to add'), typed);
+      await userEvent.click(within(section).getByRole('button', { name: 'Add seats' }));
+
+      expect(within(section).getByLabelText('Seats to add')).toHaveAccessibleDescription(
+        'Enter a whole number from 1 to 100,000',
+      );
+      expect(requests).not.toHaveBeenCalled();
+    },
+  );
+
+  it('shows an API error such as SEAT_LIMIT_EXCEEDED on the field', async () => {
+    server.use(
+      http.post(`${API}/api/events/e-1/add-seats`, () =>
+        errorResponse(422, 'SEAT_LIMIT_EXCEEDED', 'An event cannot have more than 1,000,000 seats'),
+      ),
+    );
+    const section = await renderEdit();
+
+    await userEvent.type(within(section).getByLabelText('Seats to add'), '100000');
+    await userEvent.click(within(section).getByRole('button', { name: 'Add seats' }));
+
+    await vi.waitFor(() =>
+      expect(within(section).getByLabelText('Seats to add')).toHaveAccessibleDescription(
+        'An event cannot have more than 1,000,000 seats',
+      ),
+    );
+    expect(section).toHaveTextContent('200 seats available');
+  });
+});
