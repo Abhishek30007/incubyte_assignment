@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router';
 import { DashboardPage } from '../DashboardPage';
-import { renderWithProviders, userSession } from '../../test/render';
+import { adminSession, renderWithProviders, userSession } from '../../test/render';
 import { API, server } from '../../test/server';
 import type { EventDto } from '../../types';
 
@@ -254,5 +254,26 @@ describe('DashboardPage messages from other pages', () => {
     const notifications = screen.getByRole('status', { name: 'Notifications' });
     expect(within(notifications).getByText('Event Rock Night created.')).toBeVisible();
     expect(await cardNames()).toEqual(['Rock Night']);
+  });
+});
+
+describe('DashboardPage admin controls (FE-7)', () => {
+  it('shows Edit links on the cards for admins', async () => {
+    mockEvents(() => [rock]);
+    renderWithProviders(routes, { route: '/', session: adminSession });
+
+    const card = await screen.findByRole('article', { name: 'Rock Night' });
+    expect(within(card).getByRole('link', { name: 'Edit Rock Night' })).toHaveAttribute(
+      'href',
+      '/admin/events/id-ROCK-1/edit',
+    );
+  });
+
+  it('shows no Edit links to users', async () => {
+    mockEvents(() => [rock]);
+    renderDashboard();
+
+    const card = await screen.findByRole('article', { name: 'Rock Night' });
+    expect(within(card).queryByRole('link')).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { EventCard } from '../EventCard';
 import type { EventDto } from '../../types';
 
@@ -18,10 +19,26 @@ const rockNight: EventDto = {
 
 const BEFORE_START = Date.parse('2027-01-10T14:29:59.999Z');
 
+interface CardOptions {
+  now?: number;
+  onBook?: () => void;
+  canEdit?: boolean;
+}
+
 const renderCard = (
   overrides: Partial<EventDto> = {},
-  { now = BEFORE_START, onBook = vi.fn() }: { now?: number; onBook?: () => void } = {},
-) => render(<EventCard event={{ ...rockNight, ...overrides }} now={now} onBook={onBook} />);
+  { now = BEFORE_START, onBook = vi.fn(), canEdit = false }: CardOptions = {},
+) =>
+  render(
+    <MemoryRouter>
+      <EventCard
+        event={{ ...rockNight, ...overrides }}
+        now={now}
+        onBook={onBook}
+        canEdit={canEdit}
+      />
+    </MemoryRouter>,
+  );
 
 const card = () => screen.getByRole('article', { name: 'Rock Night' });
 
@@ -95,5 +112,22 @@ describe('EventCard Book button (FE-5)', () => {
     renderCard({}, { now });
 
     expect(within(card()).getByRole('button', { name: 'Booking closed' })).toBeDisabled();
+  });
+});
+
+describe('EventCard admin controls (FE-7)', () => {
+  it('links admins to the edit page', () => {
+    renderCard({}, { canEdit: true });
+
+    expect(within(card()).getByRole('link', { name: 'Edit Rock Night' })).toHaveAttribute(
+      'href',
+      '/admin/events/e-1/edit',
+    );
+  });
+
+  it('shows no edit link otherwise', () => {
+    renderCard();
+
+    expect(within(card()).queryByRole('link')).not.toBeInTheDocument();
   });
 });
