@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { http, HttpResponse } from 'msw';
 import { adminSession, renderWithProviders, userSession } from '../test/render';
@@ -12,6 +13,18 @@ describe('App shell', () => {
     expect(banner).toHaveTextContent('Event Ticket Booking');
     expect(within(banner).getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
+  });
+
+  it('offers a skip link as the first stop that moves focus to the main region', async () => {
+    renderWithProviders(<App />, { session: userSession, route: '/nowhere' });
+
+    await userEvent.tab();
+    const skipLink = screen.getByRole('link', { name: 'Skip to main content' });
+    expect(skipLink).toHaveFocus();
+    expect(skipLink).toHaveAttribute('href', '#main');
+
+    await userEvent.click(skipLink);
+    expect(screen.getByRole('main')).toHaveFocus();
   });
 
   it('shows a 404 page with a way back for unknown routes', () => {
