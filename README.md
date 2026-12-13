@@ -3,7 +3,7 @@
 [![CI](https://github.com/Abhishek30007/incubyte_assignment/actions/workflows/ci.yml/badge.svg)](https://github.com/Abhishek30007/incubyte_assignment/actions/workflows/ci.yml)
 
 Full-stack event ticketing app built test-first for the Incubyte TDD Kata.
-**Live demo:** not deployed (deployment is paused) · **Test report:** [docs/test-report/SUMMARY.md](docs/test-report/SUMMARY.md)
+**Live demo:** https://abhishek-tickets.vercel.app (API: https://abhishek-tickets-api.vercel.app/api/health) · **Test report:** [docs/test-report/SUMMARY.md](docs/test-report/SUMMARY.md)
 
 ## Overview
 
@@ -127,6 +127,15 @@ Then open **http://localhost:8080** and log in with the admin account.
 - **Credentials:** without a root `.env`, the compose file uses local-only defaults: admin `admin@example.com` / `change-me-admin-password`, plus a built-in development JWT secret. To use your own, create a `.env` next to `docker-compose.yml` (git-ignored) with `JWT_SECRET` (≥ 32 chars), `ADMIN_EMAIL` and `ADMIN_PASSWORD` before `docker compose up`. Don't use the defaults anywhere public.
 - **Shared with local dev:** the API container uses the same `tickets_dev` database and ports (4000, 5432) as the local setup above, so stop `npm run dev` first. Seeding updates an existing admin with the same email.
 - **Stop:** `docker compose down` (add `-v` to also delete the database volume).
+
+## Deployment
+
+The live demo runs on Vercel as two projects built from this repo, with a free Neon Postgres database:
+
+- **API** (`backend/`, project `incubyte-tickets-api`): Vercel runs the Express app from `backend/index.ts` as a Function. The build command is `npm run migrate up && npm run seed:admin`, so every deploy applies pending migrations and upserts the admin. Env vars: `DATABASE_URL` (from the Neon integration), `JWT_SECRET`, `JWT_EXPIRES_IN`, `BCRYPT_COST`, `CORS_ORIGIN` (the frontend URL), `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+- **Frontend** (`frontend/`, project `incubyte-tickets`): Vite static build with `VITE_API_URL` set to the API URL. `frontend/vercel.json` rewrites every path to `index.html` so deep links survive a refresh.
+
+Pushes to `main` deploy both projects.
 
 ## Running tests
 
@@ -271,7 +280,6 @@ Full unedited chat history: [prompts/](prompts/)
 
 ## Future improvements
 
-- Deploy (Vercel + Neon). Paused for now: `backend/vercel.json` and `frontend/vercel.json` set `git.deploymentEnabled: false`, so pushes don't deploy. Before resuming: connect the database (`DATABASE_URL`), make the API build run `npm run migrate up && npm run seed:admin`, point the frontend's `VITE_API_URL` at this project's own API URL, then remove those two files
 - Pagination for events and bookings
 - Refresh tokens, password reset and email verification
 - Email confirmations for bookings and cancellations (e.g. a BullMQ worker)
