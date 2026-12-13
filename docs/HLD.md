@@ -7,19 +7,17 @@ Companion docs: [PRD.md](./PRD.md) (requirements, rule IDs), [../CLAUDE.md](../C
 ## 1. Architecture
 
 ```mermaid
-flowchart LR
-  subgraph Browser
-    SPA["React SPA<br/>Vite + TS + Tailwind<br/>React Router"]
+flowchart TB
+  SPA["React SPA"] -- "JSON + Bearer JWT" --> G
+  subgraph API["Express API"]
+    G["Global: helmet · cors · JSON body ≤ 10 kb"] --> R["Route chain<br/>authenticate → requireRole → validate (zod)"]
+    R --> C["Controller<br/>HTTP ↔ DTO, no rules"]
+    C --> S["Service<br/>business rules · transactions · Clock"]
+    S --> Repo["Repository<br/>parameterised SQL"]
+    R -. "401 / 403 / 422" .-> EH["errorHandler<br/>{ error: { code, message } }"]
+    S -. "AppError (404 / 409)" .-> EH
   end
-  subgraph API["Express API (Node.js + TS)"]
-    MW["Middleware<br/>helmet · cors · json · authenticate · requireRole · validate"]
-    R[Routes] --> C[Controllers] --> S["Services<br/>(business rules, Clock)"] --> Repo["Repositories<br/>(plain SQL via pg)"]
-    MW --> R
-    EH[Error handler]
-  end
-  DB[("PostgreSQL 16")]
-  SPA -- "HTTPS JSON<br/>Authorization: Bearer JWT" --> MW
-  Repo -- "pg Pool / transactions" --> DB
+  Repo --> DB[("PostgreSQL<br/>users · events · bookings")]
 ```
 
 Repository layout:
@@ -40,7 +38,9 @@ backend/src/
   app.ts                 buildApp(deps) — composes middleware/routes; no listen()
   server.ts              reads env, creates pool + deps, listens
   config/env.ts          zod-validated env (DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN, CORS_ORIGIN, BCRYPT_COST, PORT)
-  db/pool.ts             pg Pool factory; withTransaction(pool, fn)
+  db/transaction.ts      createTransactionRunner(pool): runs work in BEGIN/COMMIT/ROLLBACK
+  db/queryable.ts        Queryable = Pool | PoolClient
+  db/pgErrors.ts         isUniqueViolation(error, constraint)
   domain/
     clock.ts             interface Clock { now(): Date }; systemClock; fixedClock(date) for tests
     errors.ts            AppError(code, status, message, details?) + typed factories
@@ -53,6 +53,7 @@ backend/src/
   validation/            zod schemas: register, login, createEvent, updateEvent, searchEvents, book, addSeats
   security/              passwordHasher (bcrypt), tokenService (jsonwebtoken)
   scripts/seedAdmin.ts
+backend/api/index.ts     Vercel entrypoint: default-exports buildApp(...)
 backend/migrations/      node-pg-migrate SQL migrations
 ```
 
@@ -71,6 +72,32 @@ backend/migrations/      node-pg-migrate SQL migrations
 ## 3. Database schema
 
 Migrations via node-pg-migrate (SQL). Extension `pgcrypto` for `gen_random_uuid()`.
+
+```mermaid
+erDiagram
+  USERS ||--o{ BOOKINGS : makes
+  EVENTS ||--o{ BOOKINGS : "is booked in"
+  USERS {
+    uuid id PK
+    text email UK "unique on lower(email)"
+    text role "user | admin"
+  }
+  EVENTS {
+    uuid id PK
+    text code UK "uppercase"
+    timestamptz starts_at
+    int price_paise
+    int seats_available "CHECK >= 0"
+  }
+  BOOKINGS {
+    uuid id PK
+    uuid user_id FK
+    uuid event_id FK
+    int tickets "CHECK >= 1"
+    int unit_price_paise "price snapshot"
+    text status "confirmed | cancelled"
+  }
+```
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -148,6 +175,23 @@ RETURNING price_paise, seats_available;
 --          no row                 → ROLLBACK, 404 EVENT_NOT_FOUND
 --          starts_at <= $now      → ROLLBACK, 409 EVENT_STARTED
 --          otherwise              → ROLLBACK, 409 INSUFFICIENT_SEATS
+```
+
+Two requests racing for the last seats:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Request A (2 tickets)
+  participant DB as PostgreSQL<br/>event has 3 seats
+  participant B as Request B (2 tickets)
+  A->>DB: UPDATE events SET seats = seats − 2<br/>WHERE seats ≥ 2 AND starts_at > now
+  Note over DB: row locked by A
+  B->>DB: same UPDATE (blocks on A's lock)
+  DB-->>A: 1 row → INSERT booking, COMMIT
+  Note over DB: seats = 1, lock released
+  DB-->>B: WHERE re-checked: 1 ≥ 2 is false → 0 rows
+  Note over B: ROLLBACK → 409 INSUFFICIENT_SEATS
 ```
 
 **Why it prevents overbooking:** the `UPDATE` takes a row-level lock on the event. A concurrent transaction targeting the same row blocks until the first commits, then PostgreSQL (READ COMMITTED) **re-evaluates the WHERE clause against the newly committed row**. If the seats were consumed, `seats_available >= $tickets` is now false, it updates 0 rows and that request is rejected. The check and the decrement are a single atomic statement, so there is no read-then-write gap. The `CHECK (seats_available >= 0)` constraint is a final safety net. The price snapshot is read by the same statement that reserves the seats, so the booking always records the price that was in force at that moment. Any failure after the update (e.g. insert error) rolls back the seat decrement.
@@ -246,9 +290,9 @@ frontend/src/
 
 **Test DB creation:** `docker-compose.yml` runs `postgres:16` with an init script (`docker/initdb/01-create-dbs.sql`) creating `tickets_dev`, `tickets_test` and `tickets_e2e`. Jest `globalSetup` runs `node-pg-migrate up` against `DATABASE_URL_TEST`; Jest runs with `--runInBand` (single worker) so truncation doesn't race. Coverage threshold configured in `jest.config.ts` (lines ≥ 90 %).
 
-## 9. Deployment sketch (optional, last milestone)
+## 9. Deployment
 
-- **DB:** Neon Postgres (connection string in Render env).
-- **API:** Render web service — build `npm ci && npm run build`, pre-deploy `npm run migrate up`, start `node dist/server.js`; env `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN`.
-- **SPA:** Vercel — `VITE_API_URL` env, SPA rewrite to `index.html`.
-- Admin seeded once via `npm run seed:admin` with env credentials.
+Live on Vercel as two projects from this repo, with a Neon Postgres database (details in the README's Deployment section):
+
+- **API** (`backend/`): Vercel runs the Express app from `backend/api/index.ts` as a Function; `backend/vercel.json` routes every path to it. Build command `npm run migrate up && npm run seed:admin`, so each deploy applies migrations and upserts the admin. Env: `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `BCRYPT_COST`, `CORS_ORIGIN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+- **SPA** (`frontend/`): Vite build with `VITE_API_URL`; `frontend/vercel.json` rewrites every path to `index.html`.

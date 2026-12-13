@@ -31,16 +31,11 @@ Organisers publish upcoming events (concerts, conferences, sports, theatre, come
 
 ```mermaid
 flowchart LR
-  subgraph Browser
-    SPA["React SPA<br/>pages → components → hooks → api client"]
-  end
+  SPA["React SPA"] -- "JSON + Bearer JWT" --> R
   subgraph API["Express API"]
-    MW["middleware<br/>helmet · cors · 10 kb body limit<br/>authenticate · requireRole"]
-    R[routes] --> C["controllers<br/>(zod at the boundary)"] --> S["services<br/>(business rules, injected Clock)"] --> Repo["repositories<br/>(parameterised SQL)"]
+    R["Routes<br/>auth · role · zod"] --> C[Controllers] --> S["Services<br/>business rules"] --> Repo["Repositories<br/>SQL"]
   end
-  DB[("PostgreSQL<br/>users · events · bookings")]
-  SPA -- "JSON + Bearer JWT" --> MW --> R
-  Repo --> DB
+  Repo --> DB[("PostgreSQL")]
 ```
 
 Design docs: [PRD](docs/PRD.md) (requirements, business rules, acceptance criteria) · [HLD](docs/HLD.md) (layering, schema, concurrency design, API contract, testing strategy) · [CLAUDE.md](CLAUDE.md) (rules the AI agent worked under).
