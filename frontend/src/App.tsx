@@ -21,6 +21,7 @@ export default function App() {
         </Route>
         <Route element={<RequireAdmin />}>
           <Route path="/admin/events/new" element={<AdminEventFormPage />} />
+          <Route path="/admin/events/:id/edit" element={<AdminEventFormPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

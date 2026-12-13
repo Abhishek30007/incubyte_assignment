@@ -1,5 +1,5 @@
 import type { EventDto } from '../types';
-import type { CreateEventPayload } from '../lib/eventForm';
+import type { CreateEventPayload, UpdateEventPayload } from '../lib/eventForm';
 import type { ApiClient } from './client';
 
 /** Upcoming events: the plain list without filters, the search endpoint with them. */
@@ -16,3 +16,6 @@ export async function fetchEvents(
 
 export const createEvent = (api: ApiClient, payload: CreateEventPayload) =>
   api.post<EventDto>('/api/events', payload);
+
+export const updateEvent = (api: ApiClient, eventId: string, payload: UpdateEventPayload) =>
+  api.put<EventDto>(`/api/events/${eventId}`, payload);
