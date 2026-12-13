@@ -230,6 +230,7 @@ frontend/src/
 
 - State: React state + context (no global store needed). Data fetching via small hooks (`useEvents(filters)`, `useMyBookings()`).
 - Token transport: `localStorage` + `Authorization` header. Trade-off: simpler than cookies and immune to CSRF, but readable by injected scripts → mitigated by React escaping, no `dangerouslySetInnerHTML`, CSP via hosting headers.
+- Admin edit page finds its event in `GET /api/events` (no `GET /api/events/:id`); success messages after create/save/delete travel to the dashboard as router navigation state and are shown in its toast.
 - Book button disabled when `seatsAvailable === 0 || isStarted(startsAt, Date.now())`; server remains the source of truth.
 
 ## 8. Testing strategy
