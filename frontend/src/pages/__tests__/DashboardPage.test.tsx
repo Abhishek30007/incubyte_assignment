@@ -142,6 +142,26 @@ describe('DashboardPage (FE-3, FE-4)', () => {
     expect(await screen.findByText('No events match your filters.')).toBeInTheDocument();
   });
 
+  it('offers to clear the filters from the no-matches state', async () => {
+    mockEvents((url) => (url.searchParams.get('name') ? [] : [rock]));
+    renderDashboard('/?name=zzz&category=concert');
+
+    await screen.findByText('No events match your filters.');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+    expect(currentSearch()).toBe('');
+    expect(await cardNames()).toEqual(['Rock Night']);
+    expect(screen.getByLabelText('Name')).toHaveValue('');
+  });
+
+  it('has no clear action when there are simply no upcoming events', async () => {
+    mockEvents(() => []);
+    renderDashboard();
+
+    await screen.findByText('No upcoming events right now.');
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
   it('shows an error with a retry that reloads the events', async () => {
     let attempts = 0;
     mockEvents(() => {
