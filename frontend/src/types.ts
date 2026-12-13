@@ -38,3 +38,32 @@ export interface EventDto {
   createdAt: string;
   updatedAt: string;
 }
+
+export type BookingStatus = 'confirmed' | 'cancelled';
+
+export interface BookingEventSummary {
+  id: string;
+  code: string;
+  name: string;
+  venue: string;
+  startsAt: string;
+}
+
+export interface BookingDto {
+  id: string;
+  eventId: string;
+  tickets: number;
+  unitPricePaise: number;
+  totalPricePaise: number;
+  status: BookingStatus;
+  bookedAt: string;
+  cancelledAt: string | null;
+  event: BookingEventSummary;
+  cancellable: boolean;
+}
+
+/** Response of book and cancel: the booking plus the event's new seat count. */
+export interface BookingResult {
+  booking: BookingDto;
+  seatsAvailable: number;
+}
