@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { createEvent, updateEvent } from '../api/events';
 import { useAuth } from '../auth/AuthContext';
 import { AddSeatsForm } from '../components/AddSeatsForm';
+import { DeleteEventSection } from '../components/DeleteEventSection';
 import { EventForm } from '../components/EventForm';
 import { LoadError } from '../components/LoadError';
 import { Toast } from '../components/Toast';
@@ -77,6 +78,10 @@ function EditEventForm({ event, onSeatsChanged }: EditEventFormProps) {
           onSeatsChanged(updated.seatsAvailable);
           setToast(message);
         }}
+      />
+      <DeleteEventSection
+        event={event}
+        onDeleted={() => navigate('/', { state: { toast: `Event ${event.name} deleted.` } })}
       />
       <Toast message={toast} onDismiss={() => setToast(null)} />
     </Panel>

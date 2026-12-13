@@ -22,3 +22,6 @@ export const updateEvent = (api: ApiClient, eventId: string, payload: UpdateEven
 
 export const addSeats = (api: ApiClient, eventId: string, seats: number) =>
   api.post<EventDto>(`/api/events/${eventId}/add-seats`, { seats });
+
+export const deleteEvent = (api: ApiClient, eventId: string) =>
+  api.delete(`/api/events/${eventId}`);
