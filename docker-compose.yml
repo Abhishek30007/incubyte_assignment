@@ -17,5 +17,37 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build: ./backend
+    container_name: tickets-api
+    environment:
+      PORT: 4000
+      # Inside Docker, services reach each other by service name, not localhost
+      DATABASE_URL: postgres://tickets:tickets@postgres:5432/tickets_dev
+      # Dev-only default; a real secret comes from a root .env (never committed)
+      JWT_SECRET: ${JWT_SECRET:-local-docker-dev-secret-change-me-0123456789}
+      JWT_EXPIRES_IN: 24h
+      # The browser opens the app on 8080, so that's the allowed origin
+      CORS_ORIGIN: http://localhost:8080
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-admin-password}
+    ports:
+      - '4000:4000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        # The browser on your laptop calls the API, so localhost:4000 is correct here
+        VITE_API_URL: http://localhost:4000
+    container_name: tickets-web
+    ports:
+      - '8080:80'
+    depends_on:
+      - api
+
 volumes:
   pgdata:
