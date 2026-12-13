@@ -234,10 +234,10 @@ All bodies are JSON; protected endpoints need `Authorization: Bearer <token>`. E
 
 ### How I used them
 
-What the AI did in each area, from the git history and our sessions. Claude Code's commits end with `Co-authored-by: Claude Code`; the Docker commit, which I wrote with Claude chat's guidance, ends with `Co-authored-by: Claude`.
+What the AI did in each area, from the git history and our sessions. Claude Code's commits end with `Co-authored-by: Claude Code`; the two commits I made with help from Claude chat (`a1e072d`, `6b48e64`) end with `Co-authored-by: Claude`. Every commit in the history carries one of the two trailers.
 
 - **Planning:** AI drafted the PRD, HLD and the agent rules in `CLAUDE.md` (`6c22e25`), resolving the spec's open questions with documented defaults. Decisions I made when the AI stopped to ask: the admin edit page loads its event from `GET /api/events` instead of adding a single-event endpoint, and create/save/delete return to the dashboard with a toast (`31b79e8`); test report and screenshots generated from real runs; deployment paused (`7071158`).
-- **Backend:** AI wrote the failing tests and the implementation for health, config validation, register, login, the authenticate middleware, `seed:admin`, uniform errors, event create/update/delete/list/search, booking (with concurrency tests), add-seats, My bookings, cancellation and security headers/CORS/body limit. For the requireRole middleware AI wrote only the failing tests (`d70b5e9`); I implemented it myself (`a1e072d`, the one commit without a trailer). AI also fixed the "Only 1 seats available" message (`6974e30`, `6d8f733`).
+- **Backend:** AI wrote the failing tests and the implementation for health, config validation, register, login, the authenticate middleware, `seed:admin`, uniform errors, event create/update/delete/list/search, booking (with concurrency tests), add-seats, My bookings, cancellation and security headers/CORS/body limit. The requireRole middleware was my section: Claude Code wrote only the failing tests (`d70b5e9`); the implementation came from Claude chat, and I reviewed it, added it and ran the tests (`a1e072d`, disclosed in that commit). AI also fixed the "Only 1 seats available" message (`6974e30`, `6d8f733`).
 - **Frontend:** AI wrote the tests and implementation for the API client, auth context, route guards and nav, login/register, the dashboard with URL-synced search, event cards, the booking dialog, toast, My bookings with cancel, the admin create/edit/add-seats/delete UI, and the accessibility polish (skip link, focus management, page titles). In a final review against the PRD's UX criteria at 360, 768 and 1280 px, AI made eight polish fixes: a compact filter panel on phones, whole-rupee prices, a "Clear filters" action in the no-matches state, sold-out cards that say so once, muted cancelled bookings, a neutral retry button, a separated signed-in name and a drawn toast close icon (`496c0e4` … `cbc64e8`).
 - **Docker:** I wrote `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf` and the `api`/`web` compose services myself (`6b48e64`), following step-by-step guidance from Claude chat. Claude Code then reviewed them by building and running the stack, and wrote the README's "Run with Docker" section (`984d907`).
 - **Testing:** AI wrote the Jest/Supertest, Vitest/RTL/MSW and Playwright suites (including axe and responsive checks, and the combined-filters journey `092e7fd`), the `test:report` script, the screenshot capture and the GitHub Actions workflow.
@@ -254,8 +254,8 @@ What the AI did in each area, from the git history and our sessions. Claude Code
   - one commit (`adcb967`) was created right after a flaky test run, which the next commit's message explains;
   - a temporary review spec was swept into a commit; it was removed before pushing;
   - a commit hash in the first README draft was written from memory; checking every cited hash against `git log` caught it before committing.
+  - the first trailer audit only matched `Co-authored-by: Claude Code`, so it reported `a1e072d` as having no trailer and the README called it hand-written; reading the commit message showed the `Co-authored-by: Claude` trailer and the disclosure, and the README was corrected.
 
-Commits without a trailer were written by me.
 
 Full unedited chat history: [prompts/](prompts/)
 
