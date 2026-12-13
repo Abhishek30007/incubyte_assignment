@@ -1,0 +1,159 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { delay, http, HttpResponse } from 'msw';
+import { Route, Routes, useLocation } from 'react-router';
+import { AdminEventFormPage } from '../AdminEventFormPage';
+import { adminSession, renderWithProviders } from '../../test/render';
+import { API, server } from '../../test/server';
+import type { EventDto } from '../../types';
+
+// Tests run in Asia/Kolkata (UTC+05:30); the form rejects starts that aren't after "now".
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-13T09:00:00.000Z'));
+});
+afterEach(() => vi.useRealTimers());
+
+const rockNight: EventDto = {
+  id: 'e-1',
+  code: 'ROCK-2027',
+  name: 'Rock Night',
+  venue: 'NSCI Dome, Mumbai',
+  category: 'concert',
+  startsAt: '2027-01-10T14:30:00.000Z',
+  pricePaise: 150000,
+  seatsAvailable: 200,
+  createdAt: '2026-12-01T09:00:00.000Z',
+  updatedAt: '2026-12-01T09:00:00.000Z',
+};
+
+function DashboardProbe() {
+  const state = useLocation().state as { toast?: string } | null;
+  return <p>Dashboard toast: {state?.toast}</p>;
+}
+
+const routes = (
+  <Routes>
+    <Route path="/" element={<DashboardProbe />} />
+    <Route path="/admin/events/new" element={<AdminEventFormPage />} />
+    <Route path="/admin/events/:id/edit" element={<AdminEventFormPage />} />
+  </Routes>
+);
+
+const renderAt = (route: string) => renderWithProviders(routes, { route, session: adminSession });
+
+const field = (label: string) => screen.getByLabelText(label);
+
+async function fillValidForm() {
+  await userEvent.type(field('Code'), 'rock-2027');
+  await userEvent.type(field('Name'), 'Rock Night');
+  await userEvent.type(field('Venue'), 'NSCI Dome, Mumbai');
+  await userEvent.selectOptions(field('Category'), 'concert');
+  fireEvent.change(field('Starts at'), { target: { value: '2027-01-10T20:00' } });
+  await userEvent.type(field('Price (₹)'), '1500');
+  await userEvent.type(field('Seats'), '200');
+}
+
+const errorResponse = (status: number, code: string, message: string) =>
+  HttpResponse.json({ error: { code, message } }, { status });
+
+describe('AdminEventFormPage — create (FE-7)', () => {
+  it('shows an empty form with every event field', () => {
+    renderAt('/admin/events/new');
+
+    expect(screen.getByRole('heading', { name: 'New event' })).toBeInTheDocument();
+    for (const label of ['Code', 'Name', 'Venue', 'Price (₹)', 'Seats']) {
+      expect(field(label)).toHaveValue('');
+    }
+    expect(field('Starts at')).toHaveAttribute('type', 'datetime-local');
+    expect(
+      within(field('Category'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
+      'Choose a category',
+      'Concert',
+      'Conference',
+      'Sports',
+      'Theatre',
+      'Comedy',
+      'Festival',
+      'Other',
+    ]);
+    expect(screen.getByRole('button', { name: 'Create event' })).toBeEnabled();
+  });
+
+  it('shows validation errors on the fields and sends nothing', async () => {
+    const requests = vi.fn();
+    server.use(http.post(`${API}/api/events`, requests));
+    renderAt('/admin/events/new');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
+
+    expect(field('Code')).toHaveAccessibleDescription('Code is required');
+    expect(field('Category')).toHaveAccessibleDescription('Choose a category');
+    expect(field('Starts at')).toHaveAccessibleDescription('Start date and time is required');
+    expect(field('Seats')).toHaveAccessibleDescription('Seats are required');
+    expect(requests).not.toHaveBeenCalled();
+  });
+
+  it('creates the event, then returns to the dashboard with a toast', async () => {
+    let sent: { auth: string | null; body: unknown } | undefined;
+    server.use(
+      http.post(`${API}/api/events`, async ({ request }) => {
+        sent = { auth: request.headers.get('Authorization'), body: await request.json() };
+        await delay(50);
+        return HttpResponse.json(rockNight, { status: 201 });
+      }),
+    );
+    renderAt('/admin/events/new');
+
+    await fillValidForm();
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
+
+    expect(await screen.findByRole('button', { name: 'Saving…' })).toBeDisabled();
+    expect(
+      await screen.findByText('Dashboard toast: Event Rock Night created.'),
+    ).toBeInTheDocument();
+    expect(sent).toEqual({
+      auth: 'Bearer admin-jwt',
+      body: {
+        code: 'ROCK-2027',
+        name: 'Rock Night',
+        venue: 'NSCI Dome, Mumbai',
+        category: 'concert',
+        startsAt: '2027-01-10T14:30:00.000Z',
+        pricePaise: 150000,
+        seatsAvailable: 200,
+      },
+    });
+  });
+
+  it.each([
+    ['Code', 409, 'DUPLICATE_EVENT_CODE', 'Event code ROCK-2027 is already in use'],
+    ['Starts at', 422, 'EVENT_IN_PAST', 'Event must start in the future'],
+  ])('shows a %s conflict from the API on that field', async (label, status, code, message) => {
+    server.use(http.post(`${API}/api/events`, () => errorResponse(status, code, message)));
+    renderAt('/admin/events/new');
+
+    await fillValidForm();
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
+
+    await vi.waitFor(() => expect(field(label)).toHaveAccessibleDescription(message));
+    expect(screen.getByRole('button', { name: 'Create event' })).toBeEnabled();
+  });
+
+  it('shows any other API error in an alert', async () => {
+    server.use(
+      http.post(`${API}/api/events`, () =>
+        errorResponse(500, 'INTERNAL_ERROR', 'Something went wrong'),
+      ),
+    );
+    renderAt('/admin/events/new');
+
+    await fillValidForm();
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+  });
+});

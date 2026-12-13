@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, type InitialEntry } from 'react-router';
 import { AuthProvider } from '../auth/AuthContext';
 import type { AuthResponse } from '../types';
 import { API } from './server';
@@ -16,7 +16,8 @@ export const adminSession: AuthResponse = {
 };
 
 interface RenderOptions {
-  route?: string;
+  /** A path, or a location with router state. */
+  route?: InitialEntry;
   session?: AuthResponse;
 }
 

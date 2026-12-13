@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import App from '../App';
 import { http, HttpResponse } from 'msw';
-import { renderWithProviders, userSession } from '../test/render';
+import { adminSession, renderWithProviders, userSession } from '../test/render';
 import { API, server } from '../test/server';
 
 describe('App shell', () => {
@@ -33,6 +33,16 @@ describe('App shell', () => {
     renderWithProviders(<App />, { route: '/bookings' });
 
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('serves the new event form to admins only', () => {
+    renderWithProviders(<App />, { session: adminSession, route: '/admin/events/new' });
+    expect(screen.getByRole('heading', { name: 'New event' })).toBeInTheDocument();
+  });
+
+  it('shows Not authorised to a user on the new event form', () => {
+    renderWithProviders(<App />, { session: userSession, route: '/admin/events/new' });
+    expect(screen.getByRole('heading', { name: 'Not authorised' })).toBeInTheDocument();
   });
 
   it('sends a logged-out visitor from the dashboard to the login page', () => {

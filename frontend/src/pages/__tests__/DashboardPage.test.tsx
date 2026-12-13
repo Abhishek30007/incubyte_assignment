@@ -242,3 +242,17 @@ describe('DashboardPage booking (FE-5)', () => {
     expect(await card('Rock Night')).toHaveTextContent('100 seats left');
   });
 });
+
+describe('DashboardPage messages from other pages', () => {
+  it('shows a toast passed in the navigation state', async () => {
+    mockEvents(() => [rock]);
+    renderWithProviders(routes, {
+      route: { pathname: '/', state: { toast: 'Event Rock Night created.' } },
+      session: userSession,
+    });
+
+    const notifications = screen.getByRole('status', { name: 'Notifications' });
+    expect(within(notifications).getByText('Event Rock Night created.')).toBeVisible();
+    expect(await cardNames()).toEqual(['Rock Night']);
+  });
+});
