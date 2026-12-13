@@ -166,6 +166,13 @@ describe('DashboardPage (FE-3, FE-4)', () => {
 });
 
 describe('DashboardPage booking (FE-5)', () => {
+  // The cards' Book buttons depend on the clock: pin it before the fixtures' start times.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-13T09:00:00.000Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
   const card = (name: string) => screen.findByRole('article', { name });
 
   function mockBooking() {
