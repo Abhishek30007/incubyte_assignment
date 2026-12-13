@@ -193,6 +193,8 @@ describe('MyBookingsPage cancellation (FE-6)', () => {
     expect(within(card).getByText('Cancelled')).toBeInTheDocument();
     expect(within(card).queryByRole('button')).not.toBeInTheDocument();
     expect(sentAuth).toBe('Bearer user-jwt');
+    // The Cancel button is gone, so focus lands on the booking instead of the page top.
+    expect(within(card).getByRole('heading', { name: 'Rock Night' })).toHaveFocus();
   });
 
   it('keeps the booking when the user changes their mind', async () => {
