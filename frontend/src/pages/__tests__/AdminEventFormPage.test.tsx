@@ -180,7 +180,7 @@ describe('AdminEventFormPage — edit (FE-7)', () => {
     expect(field('Category')).toHaveValue('concert');
     expect(field('Starts at')).toHaveValue('2027-01-10T20:00');
     expect(field('Price (₹)')).toHaveValue('1500');
-    expect(screen.queryByLabelText('Seats')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Seats' })).not.toBeInTheDocument();
   });
 
   it('shows Event not found for an id that is not an upcoming event', async () => {

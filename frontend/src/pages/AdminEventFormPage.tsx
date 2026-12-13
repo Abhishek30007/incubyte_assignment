@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { createEvent, updateEvent } from '../api/events';
 import { useAuth } from '../auth/AuthContext';
+import { AddSeatsForm } from '../components/AddSeatsForm';
 import { EventForm } from '../components/EventForm';
 import { LoadError } from '../components/LoadError';
+import { Toast } from '../components/Toast';
 import { useEvents } from '../hooks/useEvents';
 import {
   EMPTY_EVENT_FORM,
@@ -46,9 +48,15 @@ function CreateEvent() {
   );
 }
 
-function EditEventForm({ event }: { event: EventDto }) {
+interface EditEventFormProps {
+  event: EventDto;
+  onSeatsChanged(seatsAvailable: number): void;
+}
+
+function EditEventForm({ event, onSeatsChanged }: EditEventFormProps) {
   const { api } = useAuth();
   const navigate = useNavigate();
+  const [toast, setToast] = useState<string | null>(null);
 
   async function save(values: EventFormValues) {
     const updated = await updateEvent(api, event.id, toUpdatePayload(values));
@@ -63,13 +71,21 @@ function EditEventForm({ event }: { event: EventDto }) {
         submitLabel="Save changes"
         onSubmit={save}
       />
+      <AddSeatsForm
+        event={event}
+        onAdded={(updated, message) => {
+          onSeatsChanged(updated.seatsAvailable);
+          setToast(message);
+        }}
+      />
+      <Toast message={toast} onDismiss={() => setToast(null)} />
     </Panel>
   );
 }
 
 /** Only upcoming events are editable, so the event is looked up in the upcoming list. */
 function EditEvent({ eventId }: { eventId: string }) {
-  const { loading, events, error, reload } = useEvents(NO_FILTERS);
+  const { loading, events, error, reload, updateSeats } = useEvents(NO_FILTERS);
   const event = events.find((candidate) => candidate.id === eventId);
 
   if (loading) {
@@ -98,7 +114,12 @@ function EditEvent({ eventId }: { eventId: string }) {
       </section>
     );
   }
-  return <EditEventForm event={event} />;
+  return (
+    <EditEventForm
+      event={event}
+      onSeatsChanged={(seatsAvailable) => updateSeats(event.id, seatsAvailable)}
+    />
+  );
 }
 
 export function AdminEventFormPage() {

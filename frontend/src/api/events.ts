@@ -19,3 +19,6 @@ export const createEvent = (api: ApiClient, payload: CreateEventPayload) =>
 
 export const updateEvent = (api: ApiClient, eventId: string, payload: UpdateEventPayload) =>
   api.put<EventDto>(`/api/events/${eventId}`, payload);
+
+export const addSeats = (api: ApiClient, eventId: string, seats: number) =>
+  api.post<EventDto>(`/api/events/${eventId}/add-seats`, { seats });
