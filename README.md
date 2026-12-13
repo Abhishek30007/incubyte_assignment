@@ -230,29 +230,32 @@ All bodies are JSON; protected endpoints need `Authorization: Bearer <token>`. E
 ### Tools
 
 - **Claude Code** (Anthropic, Claude Opus): primary coding agent in the terminal, working under the rules in [CLAUDE.md](CLAUDE.md)
-- **Claude** (claude.ai): planning; produced the sequenced prompt plan used to drive Claude Code
-- TODO: any other tools you used (e.g. Copilot, ChatGPT), or remove this line
+- **Claude** (claude.ai chat): planning (the sequenced prompt plan used to drive Claude Code) and step-by-step guidance while I wrote the Docker setup
 
 ### How I used them
 
-What the AI did in each area, from the git history (every commit with the `Co-authored-by: Claude Code` trailer) and our sessions:
+What the AI did in each area, from the git history and our sessions. Claude Code's commits end with `Co-authored-by: Claude Code`; the Docker commit, which I wrote with Claude chat's guidance, ends with `Co-authored-by: Claude`.
 
-- **Planning:** AI drafted the PRD, HLD and the agent rules in `CLAUDE.md` (`6c22e25`), resolving the spec's open questions with documented defaults. Decisions I made when the AI stopped to ask: the admin edit page loads its event from `GET /api/events` instead of adding a single-event endpoint, and create/save/delete return to the dashboard with a toast (`31b79e8`); test report and screenshots generated from real runs; no live deployment for now.
-- **Backend:** AI wrote the failing tests and the implementation for health, config validation, register, login, the authenticate middleware, `seed:admin`, uniform errors, event create/update/delete/list/search, booking (with concurrency tests), add-seats, My bookings, cancellation and security headers/CORS/body limit. For the requireRole middleware AI wrote only the failing tests (`d70b5e9`); I implemented it myself (`a1e072d`, the one commit without the trailer). AI also fixed the "Only 1 seats available" message (`6974e30`, `6d8f733`).
-- **Frontend:** AI wrote the tests and implementation for the API client, auth context, route guards and nav, login/register, the dashboard with URL-synced search, event cards, the booking dialog, toast, My bookings with cancel, the admin create/edit/add-seats/delete UI, and the accessibility polish (skip link, focus management, page titles).
-- **Testing:** AI wrote the Jest/Supertest, Vitest/RTL/MSW and Playwright suites (including axe and responsive checks), the `test:report` script, the screenshot capture and the GitHub Actions workflow.
+- **Planning:** AI drafted the PRD, HLD and the agent rules in `CLAUDE.md` (`6c22e25`), resolving the spec's open questions with documented defaults. Decisions I made when the AI stopped to ask: the admin edit page loads its event from `GET /api/events` instead of adding a single-event endpoint, and create/save/delete return to the dashboard with a toast (`31b79e8`); test report and screenshots generated from real runs; deployment paused (`7071158`).
+- **Backend:** AI wrote the failing tests and the implementation for health, config validation, register, login, the authenticate middleware, `seed:admin`, uniform errors, event create/update/delete/list/search, booking (with concurrency tests), add-seats, My bookings, cancellation and security headers/CORS/body limit. For the requireRole middleware AI wrote only the failing tests (`d70b5e9`); I implemented it myself (`a1e072d`, the one commit without a trailer). AI also fixed the "Only 1 seats available" message (`6974e30`, `6d8f733`).
+- **Frontend:** AI wrote the tests and implementation for the API client, auth context, route guards and nav, login/register, the dashboard with URL-synced search, event cards, the booking dialog, toast, My bookings with cancel, the admin create/edit/add-seats/delete UI, and the accessibility polish (skip link, focus management, page titles). In a final review against the PRD's UX criteria at 360, 768 and 1280 px, AI made eight polish fixes: a compact filter panel on phones, whole-rupee prices, a "Clear filters" action in the no-matches state, sold-out cards that say so once, muted cancelled bookings, a neutral retry button, a separated signed-in name and a drawn toast close icon (`496c0e4` … `cbc64e8`).
+- **Docker:** I wrote `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf` and the `api`/`web` compose services myself (`6b48e64`), following step-by-step guidance from Claude chat. Claude Code then reviewed them by building and running the stack, and wrote the README's "Run with Docker" section (`984d907`).
+- **Testing:** AI wrote the Jest/Supertest, Vitest/RTL/MSW and Playwright suites (including axe and responsive checks, and the combined-filters journey `092e7fd`), the `test:report` script, the screenshot capture and the GitHub Actions workflow.
 - **Debugging / review:** issues the AI found and fixed during the work:
   - dashboard tests that would start failing after 10 Jan 2027 because they used the real clock (`796be38`);
   - focus falling to the top of the page after cancelling a booking (`223832c`, `03c93bf`);
   - event cards not filling their grid columns, spotted in the screenshots (`cdf78cb`, `adcb967`);
   - frontend tests timing out on a busy machine (`240cf5d`);
-  - a Vercel build command that would have skipped migrations (not committed; deployment paused).
+  - a race in the screenshot script that cut the full-page events shot short (`b53a054`);
+  - a Vercel build command that would have skipped migrations, and a frontend `VITE_API_URL` pointing at a `*.vercel.app` API that isn't this project's (deployment paused, `7071158`).
 
   AI mistakes caught during review:
   - running the backend tests without `--runInBand` produced 151 false failures;
-  - one commit (`adcb967`) was created right after a flaky test run, which the next commit's message explains.
+  - one commit (`adcb967`) was created right after a flaky test run, which the next commit's message explains;
+  - a temporary review spec was swept into a commit; it was removed before pushing;
+  - a commit hash in the first README draft was written from memory; checking every cited hash against `git log` caught it before committing.
 
-Every AI-assisted commit carries a `Co-authored-by` trailer. Commits without it were written by me.
+Commits without a trailer were written by me.
 
 Full unedited chat history: [prompts/](prompts/)
 
