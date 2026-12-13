@@ -7,6 +7,7 @@ import { DeleteEventSection } from '../components/DeleteEventSection';
 import { EventForm } from '../components/EventForm';
 import { LoadError } from '../components/LoadError';
 import { Toast } from '../components/Toast';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useEvents } from '../hooks/useEvents';
 import {
   EMPTY_EVENT_FORM,
@@ -29,6 +30,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function CreateEvent() {
+  useDocumentTitle('New event');
   const { api } = useAuth();
   const navigate = useNavigate();
 
@@ -90,6 +92,7 @@ function EditEventForm({ event, onSeatsChanged }: EditEventFormProps) {
 
 /** Only upcoming events are editable, so the event is looked up in the upcoming list. */
 function EditEvent({ eventId }: { eventId: string }) {
+  useDocumentTitle('Edit event');
   const { loading, events, error, reload, updateSeats } = useEvents(NO_FILTERS);
   const event = events.find((candidate) => candidate.id === eventId);
 

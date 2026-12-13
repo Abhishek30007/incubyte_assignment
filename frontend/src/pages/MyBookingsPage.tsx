@@ -10,8 +10,10 @@ import { useMyBookings } from '../hooks/useMyBookings';
 import { messageFor } from '../lib/errors';
 import { ticketsLabel } from '../lib/labels';
 import type { BookingDto } from '../types';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export function MyBookingsPage() {
+  useDocumentTitle('My bookings');
   const { api } = useAuth();
   const { loading, bookings, error, reload, replaceBooking } = useMyBookings();
   const [cancelling, setCancelling] = useState<BookingDto | null>(null);

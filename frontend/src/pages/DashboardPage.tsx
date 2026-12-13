@@ -16,6 +16,7 @@ import {
   toApiQuery,
 } from '../lib/searchFilters';
 import type { BookingResult, EventDto } from '../types';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** Other pages pass a success message as navigation state: { toast }. */
 function toastFrom(state: unknown): string | null {
@@ -31,6 +32,7 @@ const bookedMessage = ({ booking }: BookingResult) =>
   `Booked ${ticketsLabel(booking.tickets)} for ${booking.event.name}.`;
 
 export function DashboardPage() {
+  useDocumentTitle('Upcoming events');
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = filtersFromParams(searchParams);
   const filtering = hasActiveFilters(filters);

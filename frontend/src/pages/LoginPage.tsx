@@ -6,8 +6,10 @@ import { FormField } from '../components/FormField';
 import { SubmitButton } from '../components/SubmitButton';
 import { messageFor } from '../lib/errors';
 import { emailError, hasErrors, requiredError, type FieldErrors } from '../lib/validation';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export function LoginPage() {
+  useDocumentTitle('Log in');
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');

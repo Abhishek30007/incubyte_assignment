@@ -12,10 +12,12 @@ import {
   newPasswordError,
   type FieldErrors,
 } from '../lib/validation';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type Field = 'name' | 'email' | 'password' | 'confirm';
 
 export function RegisterPage() {
+  useDocumentTitle('Create an account');
   const { register } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState<Record<Field, string>>({
