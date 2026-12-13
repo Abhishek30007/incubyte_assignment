@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { categoryLabel } from '../lib/labels';
 import { formatPrice } from '../lib/money';
-import { formatEventDate } from '../lib/time';
+import { formatEventDate, isStarted } from '../lib/time';
 import type { EventDto } from '../types';
 import { Badge } from './Badge';
 
@@ -11,12 +11,17 @@ const seatsLabel = (seats: number) => `${seats} ${seats === 1 ? 'seat' : 'seats'
 
 interface EventCardProps {
   event: EventDto;
+  /** Current time in ms, used to close booking once the event has started. */
+  now: number;
+  onBook(): void;
 }
 
-export function EventCard({ event }: EventCardProps) {
+export function EventCard({ event, now, onBook }: EventCardProps) {
   const headingId = useId();
   const soldOut = event.seatsAvailable === 0;
   const fewLeft = !soldOut && event.seatsAvailable <= FEW_SEATS;
+  const started = isStarted(event.startsAt, now);
+  const bookLabel = started ? 'Booking closed' : soldOut ? 'No seats left' : 'Book';
 
   return (
     <article
@@ -36,7 +41,7 @@ export function EventCard({ event }: EventCardProps) {
       <p className="mt-1 text-sm text-slate-600">
         <time dateTime={event.startsAt}>{formatEventDate(event.startsAt)}</time>
       </p>
-      <div className="mt-4 flex items-end justify-between">
+      <div className="mt-auto flex items-end justify-between pt-4">
         <span className="text-xl font-semibold text-slate-900">
           {formatPrice(event.pricePaise)}
         </span>
@@ -44,6 +49,14 @@ export function EventCard({ event }: EventCardProps) {
           {seatsLabel(event.seatsAvailable)}
         </span>
       </div>
+      <button
+        type="button"
+        onClick={onBook}
+        disabled={soldOut || started}
+        className="mt-4 rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
+      >
+        {bookLabel}
+      </button>
     </article>
   );
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { EventCard } from '../components/EventCard';
 import { EventGridSkeleton } from '../components/EventGridSkeleton';
@@ -15,6 +16,8 @@ export function DashboardPage() {
   const filters = filtersFromParams(searchParams);
   const filtering = hasActiveFilters(filters);
   const { loading, events, error, reload } = useEvents(toApiQuery(filters));
+  // Captured once per visit; the server still rejects bookings for events that start meanwhile.
+  const [now] = useState(Date.now);
 
   return (
     <section className="space-y-6">
@@ -48,7 +51,7 @@ export function DashboardPage() {
         <ul aria-label="Events" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
             <li key={event.id} className="flex">
-              <EventCard event={event} />
+              <EventCard event={event} now={now} onBook={() => {}} />
             </li>
           ))}
         </ul>
