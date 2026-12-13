@@ -157,3 +157,98 @@ describe('AdminEventFormPage — create (FE-7)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
   });
 });
+
+function mockEventList(respond: () => EventDto[] | Response = () => [rockNight]) {
+  server.use(
+    http.get(`${API}/api/events`, () => {
+      const result = respond();
+      return result instanceof Response ? result : HttpResponse.json({ events: result });
+    }),
+  );
+}
+
+describe('AdminEventFormPage — edit (FE-7)', () => {
+  it('loads the event and fills the form without a seats field', async () => {
+    mockEventList();
+    renderAt('/admin/events/e-1/edit');
+
+    expect(screen.getByRole('status', { name: 'Loading event' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Edit event' })).toBeInTheDocument();
+    expect(field('Code')).toHaveValue('ROCK-2027');
+    expect(field('Name')).toHaveValue('Rock Night');
+    expect(field('Venue')).toHaveValue('NSCI Dome, Mumbai');
+    expect(field('Category')).toHaveValue('concert');
+    expect(field('Starts at')).toHaveValue('2027-01-10T20:00');
+    expect(field('Price (₹)')).toHaveValue('1500');
+    expect(screen.queryByLabelText('Seats')).not.toBeInTheDocument();
+  });
+
+  it('shows Event not found for an id that is not an upcoming event', async () => {
+    mockEventList();
+    renderAt('/admin/events/missing/edit');
+
+    expect(await screen.findByRole('heading', { name: 'Event not found' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to events' })).toHaveAttribute('href', '/');
+  });
+
+  it('shows a load error with a retry', async () => {
+    let attempts = 0;
+    mockEventList(() => {
+      attempts += 1;
+      return attempts === 1
+        ? errorResponse(500, 'INTERNAL_ERROR', 'Something went wrong')
+        : [rockNight];
+    });
+    renderAt('/admin/events/e-1/edit');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("Couldn't load the event.");
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('heading', { name: 'Edit event' })).toBeInTheDocument();
+  });
+
+  it('saves the changes, then returns to the dashboard with a toast', async () => {
+    mockEventList();
+    let sent: unknown;
+    server.use(
+      http.put(`${API}/api/events/e-1`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ ...rockNight, name: 'Rock Night Live' });
+      }),
+    );
+    renderAt('/admin/events/e-1/edit');
+
+    await screen.findByRole('heading', { name: 'Edit event' });
+    await userEvent.clear(field('Name'));
+    await userEvent.type(field('Name'), 'Rock Night Live');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(
+      await screen.findByText('Dashboard toast: Event Rock Night Live updated.'),
+    ).toBeInTheDocument();
+    expect(sent).toEqual({
+      code: 'ROCK-2027',
+      name: 'Rock Night Live',
+      venue: 'NSCI Dome, Mumbai',
+      category: 'concert',
+      startsAt: '2027-01-10T14:30:00.000Z',
+      pricePaise: 150000,
+    });
+  });
+
+  it('shows an API error such as EVENT_STARTED in an alert', async () => {
+    mockEventList();
+    server.use(
+      http.put(`${API}/api/events/e-1`, () =>
+        errorResponse(409, 'EVENT_STARTED', 'This event has already started'),
+      ),
+    );
+    renderAt('/admin/events/e-1/edit');
+
+    await screen.findByRole('heading', { name: 'Edit event' });
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This event has already started');
+  });
+});

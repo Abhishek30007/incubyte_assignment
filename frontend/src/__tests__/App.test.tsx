@@ -45,6 +45,11 @@ describe('App shell', () => {
     expect(screen.getByRole('heading', { name: 'Not authorised' })).toBeInTheDocument();
   });
 
+  it('shows Not authorised to a user on the edit event page', () => {
+    renderWithProviders(<App />, { session: userSession, route: '/admin/events/e-1/edit' });
+    expect(screen.getByRole('heading', { name: 'Not authorised' })).toBeInTheDocument();
+  });
+
   it('sends a logged-out visitor from the dashboard to the login page', () => {
     renderWithProviders(<App />, { route: '/' });
 
