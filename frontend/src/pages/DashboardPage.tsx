@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { BookingDialog } from '../components/BookingDialog';
 import { LoadError } from '../components/LoadError';
 import { EventCard } from '../components/EventCard';
@@ -16,6 +16,16 @@ import {
 } from '../lib/searchFilters';
 import type { BookingResult, EventDto } from '../types';
 
+/** Other pages pass a success message as navigation state: { toast }. */
+function toastFrom(state: unknown): string | null {
+  return typeof state === 'object' &&
+    state !== null &&
+    'toast' in state &&
+    typeof state.toast === 'string'
+    ? state.toast
+    : null;
+}
+
 const bookedMessage = ({ booking }: BookingResult) =>
   `Booked ${ticketsLabel(booking.tickets)} for ${booking.event.name}.`;
 
@@ -27,7 +37,16 @@ export function DashboardPage() {
   // Captured once per visit; the server still rejects bookings for events that start meanwhile.
   const [now] = useState(Date.now);
   const [bookingEvent, setBookingEvent] = useState<EventDto | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [toast, setToast] = useState<string | null>(() => toastFrom(location.state));
+
+  // Drop the message from history so a refresh or Back doesn't show it again.
+  useEffect(() => {
+    if (toastFrom(location.state)) {
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    }
+  }, [location, navigate]);
 
   function handleBooked(result: BookingResult) {
     updateSeats(result.booking.eventId, result.seatsAvailable);
