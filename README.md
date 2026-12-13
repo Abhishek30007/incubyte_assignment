@@ -3,7 +3,7 @@
 [![CI](https://github.com/Abhishek30007/incubyte_assignment/actions/workflows/ci.yml/badge.svg)](https://github.com/Abhishek30007/incubyte_assignment/actions/workflows/ci.yml)
 
 Full-stack event ticketing app built test-first for the Incubyte TDD Kata.
-**Live demo:** not deployed yet · **Test report:** [docs/test-report/SUMMARY.md](docs/test-report/SUMMARY.md)
+**Live demo:** not deployed (deployment is paused) · **Test report:** [docs/test-report/SUMMARY.md](docs/test-report/SUMMARY.md)
 
 ## Overview
 
@@ -268,7 +268,7 @@ TODO (in my own words): what I'd do differently.
 
 ## Future improvements
 
-- Deploy (Vercel + Neon): projects are prepared; needs the database connection and a build command that runs `npm run migrate up && npm run seed:admin`
+- Deploy (Vercel + Neon). Paused for now: `backend/vercel.json` and `frontend/vercel.json` set `git.deploymentEnabled: false`, so pushes don't deploy. Before resuming: connect the database (`DATABASE_URL`), make the API build run `npm run migrate up && npm run seed:admin`, point the frontend's `VITE_API_URL` at this project's own API URL, then remove those two files
 - Pagination for events and bookings
 - Refresh tokens, password reset and email verification
 - Email confirmations for bookings and cancellations (e.g. a BullMQ worker)
