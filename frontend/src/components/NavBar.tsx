@@ -30,7 +30,10 @@ export function NavBar() {
               New event
             </NavLink>
           )}
-          <span className="ml-2 hidden text-sm text-slate-500 sm:inline">{user.name}</span>
+          <span className="ml-2 hidden border-l border-slate-200 pl-3 text-sm text-slate-500 sm:inline">
+            <span className="sr-only">Signed in as </span>
+            {user.name}
+          </span>
           <button
             type="button"
             onClick={handleLogout}
