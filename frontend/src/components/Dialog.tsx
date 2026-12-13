@@ -5,6 +5,10 @@ const FOCUSABLE =
 
 interface DialogProps {
   title: string;
+  /** Shown under the title and used as the dialog's accessible description. */
+  description?: string;
+  /** `alertdialog` for confirmations that interrupt the user. */
+  role?: 'dialog' | 'alertdialog';
   onClose(): void;
   children: ReactNode;
 }
@@ -13,8 +17,9 @@ interface DialogProps {
  * A modal dialog that focuses its `[data-autofocus]` element (or first focusable one), traps Tab
  * focus, closes on Escape and returns focus to the element that opened it.
  */
-export function Dialog({ title, onClose, children }: DialogProps) {
+export function Dialog({ title, description, role = 'dialog', onClose, children }: DialogProps) {
   const titleId = useId();
+  const descriptionId = `${titleId}-description`;
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,15 +58,21 @@ export function Dialog({ title, onClose, children }: DialogProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
       <div
         ref={panelRef}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
         onKeyDown={handleKeyDown}
         className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
       >
         <h2 id={titleId} className="text-lg font-semibold text-slate-900">
           {title}
         </h2>
+        {description && (
+          <p id={descriptionId} className="mt-2 text-sm text-slate-600">
+            {description}
+          </p>
+        )}
         {children}
       </div>
     </div>
