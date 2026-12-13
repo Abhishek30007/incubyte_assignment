@@ -10,6 +10,19 @@ async function cardColumns(page: Page): Promise<number> {
   return new Set(lefts).size;
 }
 
+/** Widest gap between a card and the grid cell holding it, in px. */
+async function widestCardGap(page: Page): Promise<number> {
+  const cards = page.getByRole('list', { name: 'Events' }).getByRole('article');
+  await expect(cards.first()).toBeVisible();
+  const gaps = await cards.evaluateAll((elements) =>
+    elements.map((element) => {
+      const cell = element.parentElement?.getBoundingClientRect().width ?? 0;
+      return Math.abs(cell - element.getBoundingClientRect().width);
+    }),
+  );
+  return Math.max(...gaps);
+}
+
 const hasHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 
@@ -47,6 +60,7 @@ test.describe('on a tablet', () => {
 
   test('the dashboard shows two columns', async ({ page }) => {
     expect(await cardColumns(page)).toBe(2);
+    expect(await widestCardGap(page)).toBeLessThan(1);
   });
 });
 
@@ -55,5 +69,6 @@ test.describe('on a desktop', () => {
 
   test('the dashboard shows three columns', async ({ page }) => {
     expect(await cardColumns(page)).toBe(3);
+    expect(await widestCardGap(page)).toBeLessThan(1);
   });
 });
